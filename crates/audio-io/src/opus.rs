@@ -13,7 +13,6 @@
 use crate::ogg::packets;
 use crate::{AudioBuffer, AudioError, AudioInfo, FileFormat, Result, SampleFormat};
 
-
 /// The bitrates the Bounce dialog offers for stereo, in kb/s (ADR 0048).
 pub const OPUS_BITRATES_KBPS: [u16; 5] = [96, 128, 160, 192, 256];
 /// The bitrates the Bounce dialog offers for mono, in kb/s: a mono stream needs about half the
@@ -74,7 +73,12 @@ fn parse_head(p: &[u8]) -> Result<Head> {
     // Bytes 12..16 are the input sample rate: informational only (the decoder runs at 48 kHz).
     #[cfg(not(target_arch = "wasm32"))]
     let gain_db = f32::from(i16::from_le_bytes([p[16], p[17]])) / 256.0;
-    Ok(Head { channels, pre_skip, #[cfg(not(target_arch = "wasm32"))] gain_db })
+    Ok(Head {
+        channels,
+        pre_skip,
+        #[cfg(not(target_arch = "wasm32"))]
+        gain_db,
+    })
 }
 
 /// The OpusHead and the samples per channel the file holds after pre-skip and end trimming.
@@ -105,7 +109,6 @@ pub(crate) fn probe(b: &[u8]) -> Result<AudioInfo> {
     let (head, frames) = layout(&all)?;
     Ok(info(&head, frames))
 }
-
 
 /// The comments of an Ogg Opus file's OpusTags (`TITLE=...`), and its vendor string.
 pub fn opus_tags(b: &[u8]) -> Result<(String, Vec<String>)> {
