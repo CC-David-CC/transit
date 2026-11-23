@@ -8,6 +8,7 @@ rust-version.workspace = true
 repository.workspace = true
 
 [dependencies]
+web-time.workspace = true
 transit-time.workspace = true
 transit-audio-io.workspace = true
 transit-audio-backend.workspace = true

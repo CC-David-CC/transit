@@ -1,0 +1,11 @@
+# Build with: trunk build --release   (from apps/soundcraft-web)
+[build]
+target = "index.html"
+dist = "../../dist/web"
+public_url = "./"
+filehash = true
+pattern_script = '<script type="module" src="{base}bootstrap.js" data-transit-module="{base}{js}" data-transit-wasm="{base}{wasm}"></script>'
+
+[serve]
+addresses = ["127.0.0.1"]
+port = 8771

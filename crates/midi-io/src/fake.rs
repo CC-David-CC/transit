@@ -44,7 +44,7 @@ pub struct FakeSend {
     /// The bytes.
     pub message: Vec<u8>,
     /// When [`OutputHandle::send`](crate::OutputHandle::send) was called.
-    pub at: std::time::Instant,
+    pub at: web_time::Instant,
     /// The calling thread.
     pub thread: std::thread::ThreadId,
 }
@@ -252,7 +252,7 @@ impl Drop for FakeInput {
 struct FakeOutput(Sent);
 impl OutputConnection for FakeOutput {
     fn send(&mut self, message: &[u8]) -> Result<(), MidiIoError> {
-        lock(&self.0).push(FakeSend { message: message.to_vec(), at: std::time::Instant::now(), thread: std::thread::current().id() });
+        lock(&self.0).push(FakeSend { message: message.to_vec(), at: web_time::Instant::now(), thread: std::thread::current().id() });
         Ok(())
     }
 }

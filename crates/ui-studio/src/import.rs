@@ -256,7 +256,7 @@ pub fn step(app: &mut StudioApp, ctx: &egui::Context) {
         app.imports.layout.items.clear();
         return;
     }
-    let t0 = std::time::Instant::now();
+    let t0 = web_time::Instant::now();
     if app.imports.gap_armed {
         let gap = ctx.input(|i| i.unstable_dt) * 1000.0;
         app.imports.layout.max_frame_gap_ms = app.imports.layout.max_frame_gap_ms.max(gap);

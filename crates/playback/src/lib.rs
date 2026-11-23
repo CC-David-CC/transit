@@ -205,11 +205,11 @@ const STALL: std::time::Duration = std::time::Duration::from_secs(2);
 
 /// True once the block count `beats` has stood still for `STALL` while playing; `seen` is the
 /// count last seen and since when.
-fn stalled(seen: &mut Option<(u64, std::time::Instant)>, beats: u64, playing: bool) -> bool {
+fn stalled(seen: &mut Option<(u64, web_time::Instant)>, beats: u64, playing: bool) -> bool {
     match *seen {
         Some((b, since)) if playing && b == beats => since.elapsed() >= STALL,
         _ => {
-            *seen = Some((beats, std::time::Instant::now()));
+            *seen = Some((beats, web_time::Instant::now()));
             false
         }
     }

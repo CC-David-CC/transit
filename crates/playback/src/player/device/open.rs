@@ -205,9 +205,13 @@ impl Player {
                 return Err(format!("invalid output timeline: {:?}", failure.error));
             }
         };
-        *player.clock.get_mut() =
-            device_clock::MaintainedClock::start(reader).map_err(|error| log::warn!("output clock maintenance unavailable: {error}")).ok();
+        #[cfg(not(target_arch = "wasm32"))]
+        {
+            *player.clock.get_mut() =
+                device_clock::MaintainedClock::start(reader).map_err(|error| log::warn!("output clock maintenance unavailable: {error}")).ok();
+        }
         audio.set_clock(player.clock.get_mut().as_mut().and_then(device_clock::MaintainedClock::take_audio_reader), player.origin);
+        #[cfg(not(target_arch = "wasm32"))]
         match owner.midi_lane() {
             Ok((control, endpoint)) => match super::native::Native::new(control, player.origin) {
                 Ok(mut native) => {
@@ -769,7 +773,10 @@ impl Player {
         // A timer-driven fallback never claims a physical output clock map.
         *player.clock.get_mut() = None;
         player.initial_error = Some(error);
+        #[cfg(not(target_arch = "wasm32"))]
         player.start_silent(access, |task| std::thread::Builder::new().name("transit-silent-clock".into()).spawn(task));
+        #[cfg(target_arch = "wasm32")]
+        drop(access);
         player
     }
 
@@ -784,14 +791,14 @@ impl Player {
         let failure_signal = self.failure_signal.clone();
         let spawn = spawn(Box::new(move || {
             let mut data = vec![0.0f32; 16_384];
-            let mut last = std::time::Instant::now();
+            let mut last = web_time::Instant::now();
             let mut pacer = SilentPacer::default();
             while !stop.load(Ordering::Acquire) {
                 std::thread::park_timeout(std::time::Duration::from_millis(10));
                 if stop.load(Ordering::Acquire) {
                     break;
                 }
-                let now = std::time::Instant::now();
+                let now = web_time::Instant::now();
                 let frames = pacer.advance(now - last, rate, data.len() / 2);
                 last = now;
                 let Some(frames) = frames else {

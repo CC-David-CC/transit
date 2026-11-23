@@ -39,9 +39,9 @@ use serde_json::json;
 use std::collections::{BTreeMap, BTreeSet, HashMap, HashSet};
 use std::path::{Path, PathBuf};
 use std::sync::mpsc::{Receiver, Sender, channel};
-use std::time::Instant;
 use transit_model::{TrackId, TrackKind};
 use transit_time::Samples;
+use web_time::Instant;
 
 /// Height of a tree or list row.
 pub const ROW_H: f32 = 20.0;

@@ -330,7 +330,7 @@ pub fn reserve(device_channels: usize, device_rate: u32) -> (SystemAudio, Tap) {
         resampler: Resampler::new(device_rate, device_rate),
         device_rate,
         device_channels,
-        origin: std::time::Instant::now(),
+        origin: web_time::Instant::now(),
         stereo: vec![0.0; PIECE * 2].into_boxed_slice(),
         wide: vec![0.0; PIECE * (device_channels + 2)].into_boxed_slice(),
     };
@@ -357,12 +357,12 @@ struct Feed {
     /// The endpoint's frame index of the next packet's first frame.
     next_frame: u64,
     /// The origin of the arrival times, for a packet whose stamp is invalid.
-    origin: std::time::Instant,
+    origin: web_time::Instant,
 }
 
 impl Feed {
     fn new(producer: rtrb::Producer<f32>, stamps: rtrb::Producer<rate::Obs>, status: Arc<Status>) -> Self {
-        Self { producer, stamps, status, next_frame: 0, origin: std::time::Instant::now() }
+        Self { producer, stamps, status, next_frame: 0, origin: web_time::Instant::now() }
     }
 
     fn callback(mut self) -> ab::CaptureCallback {
@@ -710,7 +710,7 @@ pub struct Tap {
     device_rate: u32,
     device_channels: usize,
     /// The origin of the arrival times, for a callback whose stamp is invalid.
-    origin: std::time::Instant,
+    origin: web_time::Instant,
     stereo: Box<[f32]>,
     wide: Box<[f32]>,
 }
@@ -764,7 +764,7 @@ impl Tap {
 /// The time of a loopback packet's first frame for the rate estimate: the stamp's frame time where
 /// it is valid (on native WASAPI the QPC `GetBuffer` returns for it), else the arrival now on
 /// `origin` (one `Instant::now`, QPC on Windows: no allocation). Both are QPC time.
-fn packet_time(stamp: ab::Stamp, origin: std::time::Instant) -> Option<(rate::Kind, rate::Domain, i64)> {
+fn packet_time(stamp: ab::Stamp, origin: web_time::Instant) -> Option<(rate::Kind, rate::Domain, i64)> {
     if stamp.quality != ab::Quality::Invalid {
         return Some((rate::Kind::Position, rate::Domain::Qpc, stamp.backend_frame_ns));
     }
@@ -775,7 +775,7 @@ fn packet_time(stamp: ab::Stamp, origin: std::time::Instant) -> Option<(rate::Ki
 /// backend, which is the QPC read when the block arrived. Not `backend_frame_ns`: on native ASIO
 /// that is the driver's sample position at the nominal rate, so its slope is always nominal and
 /// says nothing about the interface's clock. Else the arrival now on `origin` (QPC on Windows).
-fn callback_time(stamp: ab::Stamp, origin: std::time::Instant) -> Option<(rate::Kind, rate::Domain, i64)> {
+fn callback_time(stamp: ab::Stamp, origin: web_time::Instant) -> Option<(rate::Kind, rate::Domain, i64)> {
     if stamp.quality != ab::Quality::Invalid
         && let Ok(host) = i64::try_from(stamp.host_callback_ns)
     {
@@ -784,7 +784,7 @@ fn callback_time(stamp: ab::Stamp, origin: std::time::Instant) -> Option<(rate::
     arrival(origin)
 }
 
-fn arrival(origin: std::time::Instant) -> Option<(rate::Kind, rate::Domain, i64)> {
+fn arrival(origin: web_time::Instant) -> Option<(rate::Kind, rate::Domain, i64)> {
     i64::try_from(origin.elapsed().as_nanos()).ok().map(|t| (rate::Kind::Arrival, rate::Domain::Qpc, t))
 }
 

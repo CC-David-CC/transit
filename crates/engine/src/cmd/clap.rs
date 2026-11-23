@@ -72,7 +72,7 @@ fn hosted_info(id: &str, wait: std::time::Duration) -> std::result::Result<Optio
     };
     let mut fresh = running.is_none();
     let mut read = running.unwrap_or_else(submit);
-    let deadline = std::time::Instant::now() + wait;
+    let deadline = web_time::Instant::now() + wait;
     loop {
         match read.poll() {
             transit_plugin_host::Status::Ready(info) => return Ok(info),
@@ -88,7 +88,7 @@ fn hosted_info(id: &str, wait: std::time::Duration) -> std::result::Result<Optio
                 info_reads().push((id.to_owned(), read));
                 return Err(Loading);
             }
-            transit_plugin_host::Status::Waiting { .. } if std::time::Instant::now() >= deadline => {
+            transit_plugin_host::Status::Waiting { .. } if web_time::Instant::now() >= deadline => {
                 info_reads().push((id.to_owned(), read));
                 return Err(Loading);
             }
@@ -177,7 +177,7 @@ mod tests {
             // timing: sleep-ok polls until the stall is running; nothing is measured here
             std::thread::sleep(std::time::Duration::from_millis(1));
         }
-        let t = std::time::Instant::now();
+        let t = web_time::Instant::now();
         assert_eq!(super::hosted_info(id, super::INFO_WAIT), Err(super::Loading));
         // Stall bound (#87, E49): the 300 ms margin over the wait is far above jitter; left as is.
         assert!(t.elapsed() < super::INFO_WAIT + std::time::Duration::from_millis(300), "waited {:?}", t.elapsed());

@@ -18,9 +18,9 @@ use crate::device_clock::HostOrigin;
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::mpsc::{self, Receiver, SyncSender};
 use std::sync::{Arc, Mutex, PoisonError};
-use std::time::{Duration, Instant};
 use transit_midi_io::{Direction, MidiIo, OutputHandle, PortInfo, PortKey, PortWatcher};
 use transit_model::{MidiOutChannel, MidiOutPort, Session, TrackId};
+use web_time::{Duration, Instant};
 
 /// Events each ring holds. At 3125 messages a second (a saturated DIN link) this is over a
 /// second of backlog; playback renders at most a few blocks ahead of presentation.

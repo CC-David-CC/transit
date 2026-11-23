@@ -397,7 +397,7 @@ impl MixEngine {
     /// into `out`. Silence before the first adoption and after a fault.
     pub(crate) fn render_sub_block(&mut self, pos: Samples, frames: usize, out: &mut [Vec<f32>], offset: usize) {
         // The block's start, which the render workers' deadline is measured from (ADR 0029).
-        let start = self.pool.is_some().then(std::time::Instant::now);
+        let start = self.pool.is_some().then(web_time::Instant::now);
         let callback_deadline = self.block_deadline.take();
         let frames = frames.min(self.max_block);
         let Some(plan) = self.plan.as_deref_mut().filter(|p| !p.faulted) else {
@@ -492,7 +492,7 @@ impl MixEngine {
                 frames,
                 any_solo,
                 sample_rate,
-                start: start.unwrap_or_else(std::time::Instant::now),
+                start: start.unwrap_or_else(web_time::Instant::now),
                 budget: None,
                 deadline: callback_deadline,
             };
@@ -580,7 +580,7 @@ impl MixEngine {
                 frames,
                 any_solo,
                 sample_rate,
-                start: start.unwrap_or_else(std::time::Instant::now),
+                start: start.unwrap_or_else(web_time::Instant::now),
                 budget: None,
                 deadline: callback_deadline,
             };
@@ -940,7 +940,7 @@ impl MixEngine {
     /// [`strip_deadline_share`]). A late wake or the callback's own work before the render then
     /// shortens the strips' budget instead of moving the deadline. Without it
     /// the deadline is measured from `render_active`'s entry. Taken by that one block.
-    pub fn set_block_deadline(&mut self, deadline: Option<std::time::Instant>) {
+    pub fn set_block_deadline(&mut self, deadline: Option<web_time::Instant>) {
         self.block_deadline = deadline;
     }
 }

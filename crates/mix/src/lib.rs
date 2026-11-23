@@ -937,7 +937,7 @@ pub struct MixEngine {
     strip_deadline: Option<std::time::Duration>,
     /// The next block's strip deadline from the callback's entry ([`MixEngine::set_block_deadline`]);
     /// taken by the next `render_active`.
-    block_deadline: Option<std::time::Instant>,
+    block_deadline: Option<web_time::Instant>,
     /// Test seam (issue #210): the next serial block's muted strips ([`MixEngine::mute_next_block`]).
     #[cfg(feature = "testing")]
     mutes: sched_seam::Mutes,

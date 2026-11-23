@@ -1,7 +1,7 @@
 use super::super::strip_jobs::JobSlot;
 use super::{Count, InlineRefusal, OVERRUN_BAR_BLOCKS, Outcome, WorkerSet, bump};
 use std::sync::atomic::Ordering;
-use std::time::{Duration, Instant};
+use web_time::{Duration, Instant};
 
 impl WorkerSet {
     /// The pre-deadline ownership transition of an admitted strip, counted at reclaim rather than

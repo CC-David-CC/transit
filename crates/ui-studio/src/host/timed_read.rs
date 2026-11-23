@@ -19,7 +19,7 @@
 
 use super::plugin_state::STILL_UPDATING;
 use super::*;
-use std::time::{Duration, Instant};
+use web_time::{Duration, Instant};
 
 /// How long a refused timed read waits before it tries again.
 const RETRY: Duration = Duration::from_secs(10);

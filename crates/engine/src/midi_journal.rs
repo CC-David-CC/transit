@@ -15,9 +15,9 @@ use crate::midi_take::{Msg, RecEvent};
 use crate::{Engine, EngineError, Result};
 use std::io::{BufRead, BufReader, BufWriter, Write};
 use std::path::{Path, PathBuf};
-use std::time::{Duration, Instant};
 use transit_model::{ClipId, TrackId};
 use transit_time::{Range, Samples};
+use web_time::{Duration, Instant};
 
 /// The file extension of a journal.
 pub const EXTENSION: &str = "midijournal";
@@ -111,7 +111,7 @@ struct OverrunLine {
 /// Where a journal for the session called `name` goes: next to the audio takes, in `dir`
 /// (`<dir>/<name>_<timestamp>.midijournal`).
 pub fn journal_path(dir: &Path, name: &str) -> PathBuf {
-    let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).unwrap_or_default().as_millis();
+    let stamp = web_time::SystemTime::now().duration_since(web_time::UNIX_EPOCH).unwrap_or_default().as_millis();
     let base = sanitize_name(name);
     let mut path = dir.join(format!("{base}_{stamp}.{EXTENSION}"));
     for n in 2..1_000 {

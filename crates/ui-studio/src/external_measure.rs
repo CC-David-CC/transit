@@ -10,9 +10,9 @@
 
 use crate::StudioApp;
 use serde_json::{Value, json};
-use std::time::{Duration, Instant};
 use transit_model::{ExternalLatency, ExternalSource, IoDirection, MidiOutPort, MidiOutput, TrackId};
 use transit_playback::external_probe::{MAX_SPREAD_MS, MeasureError, Measured, NOTES, Progress};
+use web_time::{Duration, Instant};
 
 /// The refusal of a transport start while a Measure runs: playback would sound on the synth and
 /// bleed into the return.
@@ -224,7 +224,7 @@ pub fn latency_text(frames: u32, source: &ExternalSource, rate: u32, buffer: Opt
 }
 
 fn now_secs() -> u64 {
-    std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs())
+    web_time::SystemTime::now().duration_since(web_time::UNIX_EPOCH).map_or(0, |d| d.as_secs())
 }
 
 impl StudioApp {

@@ -65,7 +65,7 @@ pub(crate) type AsioLister = std::sync::Arc<dyn Fn(Option<String>) -> Option<Aud
 /// An ASIO listing running on a worker thread: its answer, and when it started.
 pub(crate) struct AsioListing {
     rx: std::sync::mpsc::Receiver<Option<AudioSystem>>,
-    started: std::time::Instant,
+    started: web_time::Instant,
 }
 /// Said under the rate and buffer lists where the device must be open to be described (an ASIO
 /// driver other than the one that runs): the lists are the standard choices until Apply.
@@ -770,7 +770,7 @@ impl StudioApp {
             let _ = tx.send(lister(selected));
         });
         match spawned {
-            Ok(_) => self.audio_devices.asio_listing = Some(AsioListing { rx, started: std::time::Instant::now() }),
+            Ok(_) => self.audio_devices.asio_listing = Some(AsioListing { rx, started: web_time::Instant::now() }),
             Err(e) => {
                 self.audio_devices.asio_listing = None;
                 self.audio_devices.asio_listing_note = Some(format!("The ASIO drivers could not be listed: {e}."));

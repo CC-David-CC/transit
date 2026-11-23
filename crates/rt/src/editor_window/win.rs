@@ -17,7 +17,7 @@ use super::{
 use std::cell::Cell;
 use std::ffi::c_void;
 use std::sync::{Arc, OnceLock};
-use std::time::Instant;
+use web_time::Instant;
 use windows_sys::Win32::Foundation::{COLORREF, HWND, LPARAM, LRESULT, POINT, RECT, WPARAM};
 use windows_sys::Win32::Graphics::Gdi::{
     BeginPaint, BitBlt, ClientToScreen, CreateCompatibleBitmap, CreateCompatibleDC, CreateFontIndirectW, CreatePen, CreateSolidBrush, DT_CENTER,

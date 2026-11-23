@@ -11,8 +11,8 @@
 use crate::lock;
 use std::cell::RefCell;
 use std::sync::{Arc, Mutex};
-use std::time::{Duration, Instant};
 use transit_dsp::EditorOpenReport;
+use web_time::{Duration, Instant};
 
 /// The time marks are taken on ([`Instant::now`]; a test sets a manual one).
 pub type Clock = Arc<dyn Fn() -> Instant + Send + Sync>;

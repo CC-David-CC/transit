@@ -27,6 +27,11 @@ impl StudioApp {
 
     /// File › Save: to the session's file, or Save As when it has none. False when cancelled or failed.
     pub fn save(&mut self) -> bool {
+        #[cfg(target_arch = "wasm32")]
+        if let Some(ask) = &self.services.workspace_file {
+            ask(crate::WorkspaceFileRequest::Save);
+            return false;
+        }
         if self.engine.path.is_some() {
             return self.run("session.save", json!({})).is_ok();
         }
@@ -35,6 +40,11 @@ impl StudioApp {
 
     /// File > Save As: the dialog starts in the session's folder (#385, `crate::session_folder`).
     pub fn save_as(&mut self) -> bool {
+        #[cfg(target_arch = "wasm32")]
+        if let Some(ask) = &self.services.workspace_file {
+            ask(crate::WorkspaceFileRequest::SaveAs);
+            return false;
+        }
         let name = format!("{}.transit", self.engine.session().name);
         let start = self.session_start_dir().join(name);
         let Some(path) = self.services.pick_save.as_ref().and_then(|f| f(&start.to_string_lossy())) else { return false };
@@ -42,6 +52,11 @@ impl StudioApp {
     }
 
     pub fn open_dialog(&mut self) {
+        #[cfg(target_arch = "wasm32")]
+        if let Some(ask) = &self.services.workspace_file {
+            ask(crate::WorkspaceFileRequest::Open);
+            return;
+        }
         let start = self.session_start_dir();
         let Some(path) = self.services.pick_open.as_ref().and_then(|f| f("session.open", Some(&start))) else { return };
         self.run_or_ask("session.open", json!({"path": path}));

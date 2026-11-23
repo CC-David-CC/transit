@@ -5,7 +5,7 @@ use crate::event::{InputEvent, is_release};
 use std::sync::atomic::{AtomicBool, AtomicU64, Ordering};
 use std::sync::{Arc, OnceLock};
 use std::thread::Thread;
-use std::time::Instant;
+use web_time::Instant;
 
 /// How an input port is opened.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

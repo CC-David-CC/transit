@@ -54,9 +54,9 @@ use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::atomic::{AtomicBool, AtomicU8, AtomicU32, AtomicU64, AtomicUsize, Ordering};
 use std::sync::mpsc;
 use std::sync::{Arc, Condvar, Mutex, MutexGuard, OnceLock, PoisonError, Weak};
-use std::time::{Duration, Instant};
 use transit_dsp::{Plugin, PluginEditor, PluginStateReader};
 use transit_rt::gui_thread::{MessageQueue, QueueWaker};
+use web_time::{Duration, Instant};
 
 pub use give_up::{GaveUp, Quarantined};
 use hosted::EditorShared;
@@ -111,7 +111,7 @@ impl Hooks {
 /// Whether hosts run inline unless told otherwise ([`Config::inline`]): on macOS (AppKit wants
 /// editors on the process main thread). Tests of host-thread behavior through the
 /// default host ([`shared`]) branch on this, so they follow the runtime's own choice.
-pub const INLINE_BY_DEFAULT: bool = cfg!(target_os = "macos");
+pub const INLINE_BY_DEFAULT: bool = cfg!(any(target_os = "macos", target_arch = "wasm32"));
 
 /// How a [`Host`] runs.
 #[derive(Clone)]

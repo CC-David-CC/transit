@@ -30,7 +30,7 @@ pub struct StepState {
     pub(super) follow: bool,
     steps: Vec<Entered>,
     input: StepController,
-    clock: Option<std::time::Instant>,
+    clock: Option<web_time::Instant>,
     pub(super) learning: Option<StepControl>,
     learned_down: Option<StepBinding>,
     keyboard_down: bool,
@@ -129,7 +129,7 @@ impl StudioApp {
         }
         // Holds and taps are timed from when the worker saw each event, not from this drain: with
         // the transport stopped the UI may not look for a while (#139).
-        let base = *self.keys.step.clock.get_or_insert_with(std::time::Instant::now);
+        let base = *self.keys.step.clock.get_or_insert_with(web_time::Instant::now);
         let messages = self.player.as_ref().map(|p| p.take_played_midi_stamped()).unwrap_or_default();
         for (message, at) in messages {
             let at_ms = at.saturating_duration_since(base).as_millis().min(u128::from(u64::MAX)) as u64;
@@ -186,7 +186,7 @@ impl StudioApp {
     }
 
     fn step_now_ms(&mut self) -> u64 {
-        self.keys.step.clock.get_or_insert_with(std::time::Instant::now).elapsed().as_millis().min(u128::from(u64::MAX)) as u64
+        self.keys.step.clock.get_or_insert_with(web_time::Instant::now).elapsed().as_millis().min(u128::from(u64::MAX)) as u64
     }
 
     /// Deterministic input hook shared by the live path and timing regression tests.

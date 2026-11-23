@@ -9,6 +9,7 @@ repository.workspace = true
 publish = false
 
 [dependencies]
+web-time.workspace = true
 transit-time.workspace = true
 transit-audio-io.workspace = true
 transit-midi.workspace = true

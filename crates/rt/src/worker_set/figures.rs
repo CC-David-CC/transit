@@ -33,7 +33,7 @@
 //! Allocation-free after construction. No `unsafe`.
 
 use std::sync::atomic::{AtomicU64, Ordering};
-use std::time::Instant;
+use web_time::Instant;
 
 /// Upper limits of the histogram buckets, nanoseconds: up to 50 µs, 100 µs, 200 µs, 500 µs,
 /// 1 ms, 2 ms; the last bucket is everything longer.

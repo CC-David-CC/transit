@@ -134,7 +134,7 @@ impl std::fmt::Debug for MidiIo {
 
 impl MidiIo {
     /// The platform's MIDI API through midir. `client_name` is what the OS shows as the client
-    /// (ALSA, CoreMIDI); WinMM ignores it.
+    /// (ALSA, CoreMIDI); WinMM ignores it. The browser build exposes no hardware ports.
     #[must_use]
     pub fn new(client_name: &str) -> Self {
         Self::with_backend(backend::new(client_name))

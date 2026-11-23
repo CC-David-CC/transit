@@ -673,7 +673,7 @@ impl StudioApp {
         };
         let transport = player.is_playing().then(|| player.position() as f64 / f64::from(self.engine.session().sample_rate.hz()));
         let s = &mut self.midi_monitor;
-        s.wall_clock_ms = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).ok().and_then(|d| u64::try_from(d.as_millis()).ok());
+        s.wall_clock_ms = web_time::SystemTime::now().duration_since(web_time::UNIX_EPOCH).ok().and_then(|d| u64::try_from(d.as_millis()).ok());
         // Every frame (two relaxed stores): an audio reconnect swaps in a Player whose monitor is off.
         player.set_midi_monitor(open, clock);
         if !open {

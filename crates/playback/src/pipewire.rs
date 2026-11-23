@@ -180,7 +180,7 @@ pub fn alsa_server_range(system: &str, device: &str) -> Option<(u32, u32)> {
 fn read_settings() -> Option<String> {
     use std::io::Read;
     use std::process::{Command, Stdio};
-    use std::time::{Duration, Instant};
+    use web_time::{Duration, Instant};
     let runtime = std::env::var_os("PIPEWIRE_RUNTIME_DIR").or_else(|| std::env::var_os("XDG_RUNTIME_DIR"))?;
     let remote = std::env::var_os("PIPEWIRE_REMOTE").unwrap_or_else(|| "pipewire-0".into());
     if !std::path::Path::new(&runtime).join(remote).exists() {

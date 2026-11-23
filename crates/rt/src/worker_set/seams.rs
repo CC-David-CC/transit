@@ -1,7 +1,7 @@
 //! Pending test overrides, installed once per host block (not once per sub-block).
 
 use super::WorkerSet;
-use std::time::{Duration, Instant};
+use web_time::{Duration, Instant};
 
 /// Cost readout for callback aux renders. Does not change the scheduling clock.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]

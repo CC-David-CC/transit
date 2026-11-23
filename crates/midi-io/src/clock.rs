@@ -2,7 +2,7 @@
 //! (clock annex, "clock domains").
 
 use std::sync::OnceLock;
-use std::time::Instant;
+use web_time::Instant;
 
 static ORIGIN: OnceLock<Instant> = OnceLock::new();
 

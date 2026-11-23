@@ -15,6 +15,11 @@ impl StudioApp {
 
     /// Run a command; errors go to the status line. Plug-in state is captured before saves.
     pub fn run(&mut self, id: &str, params: Value) -> Result<Value, String> {
+        #[cfg(target_arch = "wasm32")]
+        if id == "transport.record" {
+            self.status = "Recording inputs are unavailable in this browser build.".into();
+            return Err(self.status.clone());
+        }
         self.before_height_command(id);
         if matches!(id, "transport.stop" | "transport.pause") {
             if !self.midi_transport.dispatching
@@ -165,18 +170,7 @@ impl StudioApp {
         match result {
             Ok(v) => {
                 if replacing {
-                    // Collapsed groups and open take lanes belong to the session that was open.
-                    self.ui.collapsed.clear();
-                    self.reset_take_lanes_for_session();
-                    self.ui.auto_shown.clear();
-                    self.ui.auto_lanes.clear();
-                    self.auto.selection.clear();
-                    self.auto.highlight = None;
-                    self.finish.rename = None;
-                    self.bounce_place = bounce_in_place::State::default();
-                    if matches!(self.dialog, Some(Dialog::BounceInPlace | Dialog::HiddenTracks)) {
-                        self.dialog = None;
-                    }
+                    self.reset_session_view();
                 }
                 if let Some(mark) = save_mark {
                     self.say_save_notes(mark);
@@ -203,6 +197,25 @@ impl StudioApp {
                 log::warn!("{id}: {e}");
                 Err(e.to_string())
             }
+        }
+    }
+
+    pub(crate) fn reset_session_view(&mut self) {
+        #[cfg(target_arch = "wasm32")]
+        {
+            self.workspace_generation = self.workspace_generation.wrapping_add(1);
+        }
+        // Collapsed groups and open take lanes belong to the session that was open.
+        self.ui.collapsed.clear();
+        self.reset_take_lanes_for_session();
+        self.ui.auto_shown.clear();
+        self.ui.auto_lanes.clear();
+        self.auto.selection.clear();
+        self.auto.highlight = None;
+        self.finish.rename = None;
+        self.bounce_place = bounce_in_place::State::default();
+        if matches!(self.dialog, Some(Dialog::BounceInPlace | Dialog::HiddenTracks)) {
+            self.dialog = None;
         }
     }
 

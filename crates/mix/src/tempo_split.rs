@@ -25,7 +25,7 @@ impl MixEngine {
         }
         let deadline = self.pool.as_mut().map(|pool| {
             pool.begin_host_block();
-            let start = std::time::Instant::now();
+            let start = web_time::Instant::now();
             match (self.strip_deadline, callback_deadline) {
                 (None, Some(d)) => d,
                 (budget, _) => start + budget.unwrap_or_else(|| pool.strip_budget(frames, rate)).min(std::time::Duration::from_secs(3600)),

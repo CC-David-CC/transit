@@ -388,7 +388,7 @@ impl CalibrationKey {
 
 /// Today's date in UTC as `YYYY-MM-DD`, for [`LoopbackCalibration::measured_at`].
 pub fn utc_today() -> String {
-    utc_date(std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs()))
+    utc_date(web_time::SystemTime::now().duration_since(web_time::UNIX_EPOCH).map_or(0, |d| d.as_secs()))
 }
 
 /// The UTC date of `secs` since the Unix epoch, as `YYYY-MM-DD`.

@@ -21,8 +21,8 @@
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::atomic::{AtomicBool, AtomicU8, Ordering};
 use std::sync::{Arc, Mutex, PoisonError};
-use std::time::{Duration, Instant};
 use transit_audio_backend as ab;
+use web_time::{Duration, Instant};
 
 /// The audio system name of the silent device.
 pub const SYSTEM: &str = "No hardware";
@@ -55,7 +55,7 @@ pub trait PaceClock: Send + Sync {
     fn ended(&self) {}
 }
 
-/// The real-time clock: `std::time::Instant` from the process origin the stamps use, so the time it
+/// The real-time clock: `web_time::Instant` from the process origin the stamps use, so the time it
 /// reads is the host time of [`ab::Stamp::host_callback_ns`].
 pub struct MonotonicClock {
     origin: Instant,

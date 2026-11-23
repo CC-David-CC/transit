@@ -452,7 +452,7 @@ impl<T: Copy, R: Copy> RuntimeControl<T, R> {
     }
     #[cfg(any(test, feature = "test-hooks"))]
     pub fn set_slow_after(&mut self, slow_after: std::time::Duration) {
-        self.handles.set_load_clock(std::sync::Arc::new(std::time::Instant::now), slow_after);
+        self.handles.set_load_clock(std::sync::Arc::new(web_time::Instant::now), slow_after);
     }
     #[cfg(any(test, feature = "test-hooks"))]
     pub fn set_plugin_test_hooks(&mut self, hooks: super::PluginTestHooks) {

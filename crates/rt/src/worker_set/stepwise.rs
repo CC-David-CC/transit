@@ -9,7 +9,7 @@ use super::figures::Count;
 use super::{BlockReport, Outcome};
 use super::{OverrunCause, PublishRefused, SPINS_PER_SWEEP, State, WorkerSet, bump};
 use std::sync::Arc;
-use std::time::Instant;
+use web_time::Instant;
 
 /// What one [`WorkerSet::poll`] did.
 #[derive(Clone, Copy, Debug, PartialEq, Eq)]

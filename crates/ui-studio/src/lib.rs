@@ -119,9 +119,17 @@ const MAX_IMPORTS_PACE: u32 = 600;
 mod ui_state;
 pub use ui_state::UiState;
 
+#[cfg(target_arch = "wasm32")]
+mod workspace;
+#[cfg(target_arch = "wasm32")]
+pub use workspace::WorkspaceFileRequest;
+
 /// Host services (file dialogs) injected by the app; absent in tests.
 #[derive(Default)]
 pub struct Services {
+    #[cfg(target_arch = "wasm32")]
+    /// File commands handled by the browser host after the current frame.
+    pub workspace_file: Option<Box<dyn Fn(WorkspaceFileRequest)>>,
     /// Pick a file to open for a purpose (`session.open`, `folder`, ...), starting in the given
     /// folder when there is one (#385); `None`: the dialog's own memory.
     pub pick_open: Option<Box<dyn Fn(&str, Option<&std::path::Path>) -> Option<String>>>,
@@ -212,6 +220,8 @@ struct EditorWanted {
 }
 
 pub struct StudioApp {
+    #[cfg(target_arch = "wasm32")]
+    pub(crate) workspace_generation: u64,
     pub engine: Engine,
     /// Take stacks per track for the open document's current revision (#25).
     pub(crate) take_cache: takes::TakeCache,
@@ -279,7 +289,7 @@ pub struct StudioApp {
     autosaved_rev: u64,
     pub leftovers: Vec<transit_engine::autosave::Leftover>,
     panic_rev: u64,
-    last_autosave: Option<std::time::Instant>,
+    last_autosave: Option<web_time::Instant>,
     /// Hosted plug-in state protection (issue #574): the bounded waits and the timed read.
     pub(crate) state_guard: host::state_guard::Guard,
     pub main_meter: MeterDisplay,
@@ -402,6 +412,8 @@ pub struct StudioApp {
 impl StudioApp {
     pub fn new(engine: Engine, player: Option<Player>, services: Services) -> Self {
         StudioApp {
+            #[cfg(target_arch = "wasm32")]
+            workspace_generation: 0,
             engine,
             player,
             player_requests: host::PlayerRequests::default(),

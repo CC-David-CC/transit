@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+  <title>transit</title>
+  <link data-trunk rel="icon" type="image/png" href="../../assets/app-icon/hicolor/64x64/apps/transit.png" />
+  <link data-trunk rel="rust" data-bin="transit-web" data-wasm-opt="z" data-weak-refs />
+  <link data-trunk rel="copy-file" href="standalone-files.js" />
+  <link data-trunk rel="copy-file" href="bootstrap.js" />
+  <link data-trunk rel="css" href="studio.css" />
+</head>
+<body>
+  <canvas id="transit_canvas"></canvas>
+  <div id="transit_loading">Loading transit&hellip;</div>
+  <script type="module" src="./standalone-files.js"></script>
+</body>
+</html>

@@ -448,7 +448,7 @@ impl Engine {
         if self.io.input_device.is_empty() {
             return false;
         }
-        let at = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
+        let at = web_time::SystemTime::now().duration_since(web_time::UNIX_EPOCH).map_or(0, |d| d.as_secs());
         let mut io = self.io.clone();
         io.set_hardware_latency(transit_model::HardwareLatency {
             send: send.into(),

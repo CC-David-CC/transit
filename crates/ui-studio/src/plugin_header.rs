@@ -18,12 +18,12 @@ use crate::StudioApp;
 use serde_json::{Map, Value, json};
 use std::collections::HashMap;
 use std::path::PathBuf;
-use std::time::{Duration, Instant};
 use transit_dsp::{EditorHeader, HeaderAction, JobPoll, LoadedValues, StateJob};
 use transit_engine::io::presets as files;
 use transit_engine::presets;
 use transit_mix::SlotGen;
 use transit_model::{Insert, TrackId, b64};
+use web_time::{Duration, Instant};
 
 /// How often the user preset folders are listed again (another host may add presets).
 const LIST_EVERY_S: f64 = 2.0;

@@ -13,9 +13,9 @@
 
 use crate::StudioApp;
 use serde_json::{Value, json};
-use std::time::{Duration, Instant};
 use transit_engine::EngineError;
 use transit_playback::hardware_probe::{Measured, ProbeError};
+use web_time::{Duration, Instant};
 
 /// How long to wait for the audio thread to finish a measurement (it needs about 2.3 s of audio).
 const WAIT: Duration = Duration::from_secs(8);

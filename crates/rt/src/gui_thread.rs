@@ -206,7 +206,7 @@ mod imp {
 mod imp {
     use super::Shared;
     use std::sync::atomic::Ordering;
-    use std::time::{Duration, Instant};
+    use web_time::{Duration, Instant};
 
     /// Nothing: a wake unparks the thread.
     pub(super) struct Wake;
@@ -342,7 +342,7 @@ mod imp {
 mod tests {
     #![allow(clippy::unwrap_used)]
     use super::*;
-    use std::time::Instant;
+    use web_time::Instant;
 
     #[test]
     fn a_wake_before_the_wait_returns_at_once() {

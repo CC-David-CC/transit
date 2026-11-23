@@ -15,6 +15,7 @@ force-fallback = []
 testing = []
 
 [dependencies]
+web-time.workspace = true
 log.workspace = true
 
 # Both already in the dependency tree (cpal, clap-host, vst3-host): no new dependency family.

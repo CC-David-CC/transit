@@ -9,8 +9,8 @@
 use super::*;
 use crate::{PluginStateReader, StateBusy};
 use rtrb::{Consumer, Producer, RingBuffer};
-use std::time::{Duration, Instant};
 use transit_texture::checkpoint::State;
+use web_time::{Duration, Instant};
 
 const MAGIC: &[u8; 8] = b"TXFRZ002";
 const LEGACY_MAGIC: &[u8; 8] = b"TXFRZ001";

@@ -533,7 +533,7 @@ pub fn parked() -> bool {
 
 /// When the host last resized a window (for [`Follow`]).
 #[cfg(any(windows, test))]
-fn since(at: Option<std::time::Instant>) -> Duration {
+fn since(at: Option<web_time::Instant>) -> Duration {
     at.map_or(Duration::MAX, |t| t.elapsed())
 }
 

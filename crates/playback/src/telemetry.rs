@@ -445,18 +445,18 @@ impl Accumulator {
 std::thread_local! {
     /// The running device callback's entry, the engine blocks it has rendered so far, and its
     /// length in device frames at the device's rate.
-    static CALLBACK: std::cell::Cell<Option<(std::time::Instant, u32, (u32, u32))>> = const { std::cell::Cell::new(None) };
+    static CALLBACK: std::cell::Cell<Option<(web_time::Instant, u32, (u32, u32))>> = const { std::cell::Cell::new(None) };
 }
 
 /// The device callback of `frames` at `rate` Hz starts (its entry, before any work): the render
 /// workers' deadlines of its blocks are measured from here (ADR 0029), and their share follows
 /// its period ([`callback_block`], #172). A `Copy` thread-local: no allocation.
 pub(crate) fn callback_entered(frames: usize, rate: u32) {
-    enter_callback_at(std::time::Instant::now(), frames, rate);
+    enter_callback_at(web_time::Instant::now(), frames, rate);
 }
 
 /// [`callback_entered`] with the entry given (tests inject it; the callback passes `now`).
-pub(crate) fn enter_callback_at(entry: std::time::Instant, frames: usize, rate: u32) {
+pub(crate) fn enter_callback_at(entry: web_time::Instant, frames: usize, rate: u32) {
     CALLBACK.set(Some((entry, 0, (u32::try_from(frames).unwrap_or(u32::MAX), rate))));
 }
 
@@ -479,20 +479,20 @@ pub(crate) fn leave_callback() {
 /// `MixEngine::strip_deadline_percent`: 150 for a callback period of 1.5 ms or less, 100 above,
 /// unless `TRANSIT_STRIP_DEADLINE_PERCENT` set another). `None` outside a device callback (the
 /// engine then measures from its own entry).
-pub(crate) fn next_block_deadline(period: Duration, percent: u32) -> Option<std::time::Instant> {
+pub(crate) fn next_block_deadline(period: Duration, percent: u32) -> Option<web_time::Instant> {
     let (start, done, frames) = CALLBACK.get()?;
     CALLBACK.set(Some((start, done.saturating_add(1), frames)));
     start.checked_add(transit_mix::strip_deadline_share(period.saturating_mul(done.saturating_add(1)), percent))
 }
 
-/// A wall-clock timer over `std::time::Instant`.
+/// A wall-clock timer over `web_time::Instant`.
 pub(crate) struct Timer {
-    start: std::time::Instant,
+    start: web_time::Instant,
 }
 
 impl Timer {
     pub fn start() -> Self {
-        Self { start: std::time::Instant::now() }
+        Self { start: web_time::Instant::now() }
     }
 
     pub fn elapsed(self) -> Option<Duration> {
@@ -649,7 +649,7 @@ mod deadline_tests {
     use super::*;
 
     /// The deadlines of two blocks of one callback entered at `entry`, at `percent`.
-    fn two_blocks(entry: std::time::Instant, period: Duration, percent: u32) -> [Option<std::time::Instant>; 2] {
+    fn two_blocks(entry: web_time::Instant, period: Duration, percent: u32) -> [Option<web_time::Instant>; 2] {
         CALLBACK.set(Some((entry, 0, (64, 48_000))));
         let d = [next_block_deadline(period, percent), next_block_deadline(period, percent)];
         CALLBACK.set(None);
@@ -658,13 +658,13 @@ mod deadline_tests {
 
     #[test]
     fn two_blocks_at_150_percent_end_at_one_and_a_half_and_three_periods() {
-        let (entry, p) = (std::time::Instant::now(), Duration::from_micros(1000));
+        let (entry, p) = (web_time::Instant::now(), Duration::from_micros(1000));
         assert_eq!(two_blocks(entry, p, 150), [Some(entry + Duration::from_micros(1500)), Some(entry + Duration::from_micros(3000))]);
     }
 
     #[test]
     fn at_75_percent_the_old_three_quarter_rule_holds() {
-        let (entry, p) = (std::time::Instant::now(), Duration::from_nanos(1_333_333));
+        let (entry, p) = (web_time::Instant::now(), Duration::from_nanos(1_333_333));
         assert_eq!(two_blocks(entry, p, 75), [Some(entry + p * 3 / 4), Some(entry + p * 2 * 3 / 4)]);
     }
 

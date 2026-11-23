@@ -112,7 +112,7 @@ pub struct PhaseMarker {
     gap_phase: AtomicU8,
     gap_strip: AtomicU32,
     last_strip_render: AtomicU32,
-    epoch: std::time::Instant,
+    epoch: web_time::Instant,
 }
 
 impl Default for PhaseMarker {
@@ -133,7 +133,7 @@ impl PhaseMarker {
             gap_phase: AtomicU8::new(Phase::Idle as u8),
             gap_strip: AtomicU32::new(NO_STRIP),
             last_strip_render: AtomicU32::new(NO_STRIP),
-            epoch: std::time::Instant::now(),
+            epoch: web_time::Instant::now(),
         }
     }
 

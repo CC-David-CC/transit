@@ -48,7 +48,7 @@ pub struct Calibration {
 /// Initialized on control. Reading the cached origin performs no lazy callback initialization.
 #[derive(Clone, Copy)]
 pub struct HostOrigin {
-    instant: std::time::Instant,
+    instant: web_time::Instant,
 }
 
 impl std::fmt::Debug for HostOrigin {
@@ -60,8 +60,8 @@ impl std::fmt::Debug for HostOrigin {
 impl Default for HostOrigin {
     fn default() -> Self {
         {
-            static ORIGIN: std::sync::OnceLock<std::time::Instant> = std::sync::OnceLock::new();
-            Self { instant: *ORIGIN.get_or_init(std::time::Instant::now) }
+            static ORIGIN: std::sync::OnceLock<web_time::Instant> = std::sync::OnceLock::new();
+            Self { instant: *ORIGIN.get_or_init(web_time::Instant::now) }
         }
     }
 }
@@ -69,7 +69,7 @@ impl Default for HostOrigin {
 impl HostOrigin {
     /// The exact origin used by native audio observations. Pass this to other
     /// device adapters rather than comparing nanoseconds from separate origins.
-    pub fn instant(self) -> std::time::Instant {
+    pub fn instant(self) -> web_time::Instant {
         self.instant
     }
 

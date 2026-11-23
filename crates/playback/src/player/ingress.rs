@@ -71,7 +71,7 @@ const TAP_CAPACITY: usize = 256;
 
 /// A tap entry with the instant the worker popped it: Step entry times holds from this, not from
 /// the UI drain (#139). `Instant` is Copy, so stamping allocates nothing.
-pub type Stamped = (PlayedMidi, std::time::Instant);
+pub type Stamped = (PlayedMidi, web_time::Instant);
 /// MIDI Learn event ring capacity, preallocated before the ingress thread starts.
 const MAP_CAPACITY: usize = 256;
 
@@ -609,7 +609,7 @@ impl Worker {
         if self.shared.tap_lost.load(Ordering::Acquire) {
             while tap.pop().is_ok() {}
             messages.clear();
-            messages.push((PlayedMidi::Reset, std::time::Instant::now()));
+            messages.push((PlayedMidi::Reset, web_time::Instant::now()));
             self.shared.tap_lost.store(false, Ordering::Release);
         }
         messages
@@ -692,7 +692,7 @@ impl Pump {
             Message::Control { cc, value } => PlayedMidi::Control { cc, value },
             _ => return,
         };
-        if !self.shared.tap_lost.load(Ordering::Acquire) && self.tap.push((message, std::time::Instant::now())).is_err() {
+        if !self.shared.tap_lost.load(Ordering::Acquire) && self.tap.push((message, web_time::Instant::now())).is_err() {
             self.shared.tap_lost.store(true, Ordering::Release);
         }
     }

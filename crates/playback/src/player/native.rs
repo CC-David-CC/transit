@@ -6,10 +6,10 @@ use crate::{device_clock::HostOrigin, player::audio::Command};
 use std::sync::Arc;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Receiver, SyncSender, TrySendError};
-use std::time::{Duration, Instant};
 use transit_midi_io::{Direction, InputBoundary, InputConfig, InputConsumer, InputHandle, MidiIo, PortInfo, PortKey};
 use transit_mix::{EngineEpoch, INSTRUMENT_SLOT, SlotGen};
 use transit_model::{MidiInput, MidiOutPort, MidiPort};
+use web_time::{Duration, Instant};
 
 type Owner = RuntimeControl<Command, ActionResult>;
 const POLL: Duration = Duration::from_millis(100);
@@ -477,7 +477,7 @@ impl Native {
         self.worker.take_midi()
     }
 
-    pub(super) fn take_midi_stamped(&self) -> Vec<(super::PlayedMidi, std::time::Instant)> {
+    pub(super) fn take_midi_stamped(&self) -> Vec<(super::PlayedMidi, web_time::Instant)> {
         self.worker.take_midi_stamped()
     }
 

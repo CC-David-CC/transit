@@ -389,7 +389,7 @@ pub(crate) fn open_session_reason(e: &mut Engine, path: &str, links: &Path) -> R
 }
 
 fn open_session_as(e: &mut Engine, path: &str, links: &Path, name_file: bool) -> Result<Vec<String>> {
-    let started = std::time::Instant::now();
+    let started = web_time::Instant::now();
     let text = read_text(path)?;
     let (mut s, mut stored) = Session::from_json_as_saved(&text).map_err(|err| {
         log_session_detail(path, &err);

@@ -5,7 +5,7 @@ use super::{Shared, WorkerSet, bump};
 use crate::strip_jobs::ClaimToken;
 use std::sync::Arc;
 use std::sync::atomic::{AtomicU8, AtomicU64, Ordering};
-use std::time::{Duration, Instant};
+use web_time::{Duration, Instant};
 
 macro_rules! counters {
     ($($field:ident: $doc:literal),+ $(,)?) => {

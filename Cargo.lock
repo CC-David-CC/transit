@@ -4130,6 +4130,9 @@ dependencies = [
 [[package]]
 name = "transit-audio-backend"
 version = "0.7.4"
+dependencies = [
+ "web-time",
+]
 
 [[package]]
 name = "transit-audio-io"
@@ -4230,6 +4233,7 @@ dependencies = [
  "transit-sampler-core",
  "transit-state-record",
  "transit-texture",
+ "web-time",
 ]
 
 [[package]]
@@ -4257,6 +4261,7 @@ dependencies = [
  "transit-test-support",
  "transit-time",
  "transit-vst3-host",
+ "web-time",
  "zip",
 ]
 
@@ -4332,6 +4337,7 @@ dependencies = [
  "rtrb",
  "thiserror 2.0.21",
  "transit-rt",
+ "web-time",
 ]
 
 [[package]]
@@ -4354,6 +4360,7 @@ dependencies = [
  "transit-test-support",
  "transit-time",
  "transit-vst3-host",
+ "web-time",
 ]
 
 [[package]]
@@ -4432,6 +4439,7 @@ dependencies = [
  "transit-time",
  "transit-vst3-host",
  "triple_buffer",
+ "web-time",
 ]
 
 [[package]]
@@ -4444,6 +4452,7 @@ dependencies = [
  "transit-plugin-host",
  "transit-rt",
  "transit-vst3-host",
+ "web-time",
 ]
 
 [[package]]
@@ -4482,6 +4491,7 @@ dependencies = [
  "objc2-app-kit 0.3.2",
  "objc2-foundation 0.3.2",
  "transit-test-support",
+ "web-time",
  "windows-sys 0.61.2",
  "x11rb",
 ]
@@ -4545,6 +4555,7 @@ dependencies = [
  "transit-test-support",
  "transit-time",
  "transit-vst3-host",
+ "web-time",
 ]
 
 [[package]]
@@ -4564,6 +4575,23 @@ dependencies = [
  "transit-vst3-host",
  "vst3",
  "windows-sys 0.61.2",
+]
+
+[[package]]
+name = "transit-web"
+version = "0.7.4"
+dependencies = [
+ "eframe",
+ "egui",
+ "js-sys",
+ "log",
+ "transit-engine",
+ "transit-model",
+ "transit-playback",
+ "transit-ui-studio",
+ "wasm-bindgen",
+ "wasm-bindgen-futures",
+ "web-sys",
 ]
 
 [[package]]

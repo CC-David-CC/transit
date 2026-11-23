@@ -40,7 +40,7 @@
 //! [`drive`] allocates. No `unsafe`.
 
 use crate::worker_set::{BlockReport, Outcome, Poll, Published, WorkerSet};
-use std::time::{Duration, Instant};
+use web_time::{Duration, Instant};
 
 /// FNV-1a offset basis (the edge hash).
 const FNV_OFFSET: u64 = 0xcbf2_9ce4_8422_2325;

@@ -93,7 +93,7 @@ pub struct Player {
     audition: Option<sources::Token>,
     arrival: Cell<u64>,
     initial_error: Option<String>,
-    watch: RefCell<Option<(u64, std::time::Instant)>>,
+    watch: RefCell<Option<(u64, web_time::Instant)>>,
     silent_worker: Option<std::thread::JoinHandle<()>>,
     silent_stop: Arc<AtomicBool>,
     pub device_name: String,
@@ -624,7 +624,7 @@ impl Player {
         Vec::new()
     }
     /// The same, each stamped with the instant the ingress worker saw it (#139).
-    pub fn take_played_midi_stamped(&self) -> Vec<(super::PlayedMidi, std::time::Instant)> {
+    pub fn take_played_midi_stamped(&self) -> Vec<(super::PlayedMidi, web_time::Instant)> {
         if let Ok(midi) = self.midi.try_borrow()
             && let Some(m) = midi.as_ref()
         {
@@ -1311,6 +1311,9 @@ fn render_callbacks(
         fault.telemetry.marker().end();
         let editor_open = output.shared.editors_open.load(Ordering::Relaxed);
         output.timing.record_overlap(&fault.telemetry, frames, rate, started.elapsed(), creating, editor_open);
+        // Web Audio invokes this callback on the same JS thread as Studio.
+        #[cfg(target_arch = "wasm32")]
+        transit_mix::unmark_audio_thread();
     };
     (Box::new(render), Box::new(error))
 }
@@ -1356,6 +1359,8 @@ fn error_callback(
             device_gone(&fault, &shared, signal.as_ref());
         }
         fault.telemetry.error(matches!(error, ab::StreamError::DeviceNotAvailable));
+        #[cfg(target_arch = "wasm32")]
+        transit_mix::unmark_audio_thread();
     }
 }
 

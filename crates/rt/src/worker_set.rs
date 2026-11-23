@@ -142,7 +142,7 @@ use figures::{Count, Figures};
 use std::sync::atomic::{AtomicBool, AtomicU64, AtomicUsize, Ordering};
 use std::sync::{Arc, OnceLock};
 use std::thread::JoinHandle;
-use std::time::{Duration, Instant};
+use web_time::{Duration, Instant};
 
 /// Renders one strip for one block. Called on a worker thread for a claimed strip; the
 /// implementation owns the strip's instance and buffers for the call (ADR 0029, buffer

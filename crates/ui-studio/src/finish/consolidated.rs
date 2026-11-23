@@ -30,8 +30,8 @@ impl ConsolidatedJob {
                 if cancel.load(Ordering::Relaxed) {
                     return Err(stopped_with(&job, "Export cancelled".into()));
                 }
-                let until = std::time::Instant::now() + std::time::Duration::from_millis(30);
-                match job.step(|| !cancel.load(Ordering::Relaxed) && std::time::Instant::now() < until) {
+                let until = web_time::Instant::now() + std::time::Duration::from_millis(30);
+                match job.step(|| !cancel.load(Ordering::Relaxed) && web_time::Instant::now() < until) {
                     Ok(Some(done)) => return Ok(done),
                     Ok(None) => progress.store(job.progress().to_bits(), Ordering::Relaxed),
                     Err(e) => return Err(stopped_with(&job, e.to_string())),

@@ -791,7 +791,7 @@ impl Audio {
         self.mix.block_overruns()
     }
     /// The strips' deadline of the next block, from the device callback's entry (ADR 0029).
-    pub fn set_block_deadline(&mut self, deadline: Option<std::time::Instant>) {
+    pub fn set_block_deadline(&mut self, deadline: Option<web_time::Instant>) {
         self.mix.set_block_deadline(deadline);
     }
     /// Audio thread, before a block of `period` inside a device callback: hands the engine the
@@ -800,7 +800,7 @@ impl Audio {
     /// entry at that share (`telemetry::next_block_deadline`). In this order, so a callback whose
     /// length changed gets the new share's deadline in its first block. Outside a callback the
     /// engine measures from its own entry. Returns the deadline set. Allocation-free.
-    pub(crate) fn set_callback_deadline(&mut self, period: std::time::Duration) -> Option<std::time::Instant> {
+    pub(crate) fn set_callback_deadline(&mut self, period: std::time::Duration) -> Option<web_time::Instant> {
         if let Some((frames, rate)) = crate::telemetry::callback_block() {
             self.mix.set_device_block(frames, rate);
         }

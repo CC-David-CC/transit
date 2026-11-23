@@ -29,6 +29,7 @@ testing = [
 ]
 
 [dependencies]
+web-time.workspace = true
 serde.workspace = true
 log.workspace = true
 rustfft.workspace = true

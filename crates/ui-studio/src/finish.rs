@@ -819,10 +819,10 @@ pub fn step_bounce(app: &mut StudioApp, ctx: &egui::Context) {
         return step_path_bounce(app, ctx);
     }
     let Some(job) = &mut app.finish.job else { return };
-    let until = std::time::Instant::now() + std::time::Duration::from_millis(30);
+    let until = web_time::Instant::now() + std::time::Duration::from_millis(30);
     let path = job.path().to_string_lossy().into_owned();
     let secs = app.engine.session().sample_rate.seconds(job.range().len());
-    app.status = match job.step(|| std::time::Instant::now() < until) {
+    app.status = match job.step(|| web_time::Instant::now() < until) {
         Ok(None) => {
             ctx.request_repaint();
             return;
@@ -868,9 +868,9 @@ fn step_consolidated_bounce(app: &mut StudioApp, ctx: &egui::Context) {
 /// [`step_bounce`] for stems by output path.
 fn step_path_bounce(app: &mut StudioApp, ctx: &egui::Context) {
     let Some(job) = &mut app.finish.path_job else { return };
-    let until = std::time::Instant::now() + std::time::Duration::from_millis(30);
+    let until = web_time::Instant::now() + std::time::Duration::from_millis(30);
     let dir = job.dir().to_string_lossy().into_owned();
-    app.status = match job.step(|| std::time::Instant::now() < until) {
+    app.status = match job.step(|| web_time::Instant::now() < until) {
         Ok(None) => {
             ctx.request_repaint();
             return;

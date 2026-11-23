@@ -9,9 +9,10 @@ use std::path::{Path, PathBuf};
 use std::sync::atomic::{AtomicU64, Ordering};
 use std::sync::mpsc::{Receiver, RecvTimeoutError, Sender, channel};
 use std::sync::{Arc, Mutex, PoisonError, Weak};
-use std::time::{Duration, Instant, SystemTime};
+use std::time::SystemTime;
 use transit_audio_io::{BitDepth, EncodeOptions, FileFormat};
 use transit_model::{Session, SourceAudio, SourceId};
+use web_time::{Duration, Instant};
 
 const SESSION: &str = "session.transit";
 const ORIGIN: &str = "origin";
@@ -199,7 +200,7 @@ struct Autosave {
 impl Autosave {
     /// A new folder under `root` for the session called `name`.
     fn create(root: &Path, name: &str) -> Result<Autosave> {
-        let stamp = SystemTime::now().duration_since(SystemTime::UNIX_EPOCH).unwrap_or_default().as_millis();
+        let stamp = web_time::SystemTime::now().duration_since(web_time::UNIX_EPOCH).unwrap_or_default().as_millis();
         let base = format!("{} {stamp}-{}", sanitize_name(name), std::process::id());
         std::fs::create_dir_all(root).map_err(|err| io_error(root, err))?;
         // A folder is this session's alone: another created in the same millisecond (a session

@@ -5,12 +5,12 @@ use crate::{Busy, Clock, Host, Inner, Status, Worker, call, lock};
 use std::panic::{AssertUnwindSafe, catch_unwind};
 use std::sync::atomic::{AtomicBool, AtomicU8, AtomicUsize, Ordering};
 use std::sync::{Arc, Mutex, Weak};
-use std::time::{Duration, Instant};
 use transit_dsp::event::PluginEvent;
 use transit_dsp::{
     EditorHeader, EditorOpenReport, HeaderAction, JobPoll, LoadedValues, Plugin, PluginEditor, PluginInfo, PluginStateReader, ProcessStatus,
     StateBusy, StateJob, Transport,
 };
+use web_time::{Duration, Instant};
 
 /// What the UI is told when the instance's host thread is wedged or gone.
 pub(crate) const NOT_RESPONDING: &str = "the plug-in is not responding (its host thread is stuck)";

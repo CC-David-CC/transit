@@ -176,7 +176,7 @@ pub fn create_instance_with(
     restoring: impl FnOnce(),
 ) -> Option<NewInstance> {
     let _creating = CreatingGuard::enter();
-    let started = std::time::Instant::now();
+    let started = web_time::Instant::now();
     let Some(mut plugin) = create_plugin(id) else {
         log::warn!("{}", creation_line(id, started.elapsed(), false, state.is_some()));
         return None;

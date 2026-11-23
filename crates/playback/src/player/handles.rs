@@ -18,11 +18,11 @@
 use super::*;
 use crate::{EditorEdit, PluginStates};
 use std::collections::BTreeMap;
-use std::time::{Duration, Instant};
 use transit_dsp::{EditorHeader, HeaderAction, JobPoll, LoadedValues, PluginEditor, PluginStateReader, StateBusy, StateJob};
 use transit_mix::InstanceSpec;
 use transit_model::TrackId;
 use transit_plugin_host::{Ctx, Host, LoadPhase, Pending, PhaseLog, Status};
+use web_time::{Duration, Instant};
 
 /// How long one save waits, in all, for plug-ins whose thread is held by a modal dialog (issue
 /// #56). Such a plug-in that has not answered by then keeps its stored state and the status line

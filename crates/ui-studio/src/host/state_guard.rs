@@ -14,8 +14,8 @@ use super::*;
 use serde_json::Value;
 use std::collections::{HashMap, HashSet};
 use std::sync::Arc;
-use std::time::{Duration, Instant};
 use transit_model::{Session, Track};
+use web_time::{Duration, Instant};
 
 /// The uids of `t`'s hosted (third-party) devices: inserts and instrument.
 fn hosted(t: &Track) -> impl Iterator<Item = u64> + '_ {

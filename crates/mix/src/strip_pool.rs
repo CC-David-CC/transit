@@ -36,9 +36,9 @@ use super::render_pool::{release_instrument, reset_render_state};
 use super::*;
 use std::sync::atomic::{AtomicBool, AtomicU32, AtomicU64, Ordering};
 use std::sync::{Mutex, TryLockError};
-use std::time::{Duration, Instant};
 use transit_rt::midi_defer::{DeferSet, Event};
 use transit_rt::worker_set::{Config, Outcome, OverrunCause, Published, StripRunner, WorkerSet};
+use web_time::{Duration, Instant};
 
 /// The most strips a pool has cells for; strips past it render on the callback.
 pub(crate) const POOL_STRIPS: usize = 256;

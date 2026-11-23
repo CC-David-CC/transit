@@ -24,8 +24,8 @@ use crate::plugins::texture::freeze_state::{MAX_HOST_RATE, MIN_HOST_RATE};
 use crate::util::MAX_CHANNELS;
 use crate::{PluginStateReader, StateBusy};
 use rtrb::{Consumer, Producer, RingBuffer};
-use std::time::{Duration, Instant};
 use transit_texture::checkpoint::State;
+use web_time::{Duration, Instant};
 
 const MAGIC: &[u8; 8] = b"TXSYN001";
 /// The magic, the host rate, the channel count and every parameter value.
