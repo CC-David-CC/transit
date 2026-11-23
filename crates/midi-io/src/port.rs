@@ -11,6 +11,8 @@ pub enum BackendId {
     Alsa,
     /// CoreMIDI (macOS, iOS).
     CoreMidi,
+    /// Browser build with external MIDI unavailable.
+    WebMidi,
     /// The in-process fake used by tests.
     Fake,
 }
@@ -19,7 +21,9 @@ impl BackendId {
     /// The backend midir uses on this platform.
     #[must_use]
     pub const fn system() -> Self {
-        if cfg!(target_os = "windows") {
+        if cfg!(target_arch = "wasm32") {
+            Self::WebMidi
+        } else if cfg!(target_os = "windows") {
             Self::WinMm
         } else if cfg!(any(target_os = "macos", target_os = "ios")) {
             Self::CoreMidi
@@ -35,6 +39,7 @@ impl BackendId {
             Self::WinMm => "winmm",
             Self::Alsa => "alsa",
             Self::CoreMidi => "coremidi",
+            Self::WebMidi => "webmidi",
             Self::Fake => "fake",
         }
     }

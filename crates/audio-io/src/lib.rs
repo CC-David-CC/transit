@@ -29,6 +29,7 @@ mod ogg;
 mod opus;
 mod pcm;
 pub mod peaks;
+#[cfg(not(target_arch = "wasm32"))]
 mod resample;
 mod symph;
 mod wav;
@@ -365,6 +366,7 @@ enum Writer<W: Write + Seek> {
     Wav(wav::Writer<W>),
     Aiff(aiff::Writer<W>),
     Flac(flac::Writer<W>),
+    #[cfg(not(target_arch = "wasm32"))]
     Opus(Box<opus::Writer<W>>),
 }
 
@@ -377,6 +379,7 @@ impl<W: Write + Seek> FileEncoder<W> {
             FileFormat::Wav => Writer::Wav(wav::Writer::new(out, channels, sample_rate, depth, dither, opts.bwf.as_ref(), mask, false)?),
             FileFormat::Aiff => Writer::Aiff(aiff::Writer::new(out, channels, sample_rate, depth, dither)?),
             FileFormat::Flac => Writer::Flac(flac::Writer::new(out, channels, sample_rate, depth, dither)?),
+            #[cfg(not(target_arch = "wasm32"))]
             FileFormat::Opus => Writer::Opus(Box::new(opus::Writer::new(out, channels, sample_rate, opts.bitrate_kbps, opts.title.as_deref())?)),
             other => return Err(AudioError::Unsupported(format!("encoding {other:?} is not supported"))),
         }))
@@ -389,6 +392,7 @@ impl<W: Write + Seek> FileEncoder<W> {
             Writer::Wav(w) => w.check_room(frames),
             Writer::Aiff(w) => w.check_room(frames),
             Writer::Flac(w) => w.check_room(frames),
+            #[cfg(not(target_arch = "wasm32"))]
             Writer::Opus(w) => w.check_room(frames),
         }
         .map(drop)
@@ -401,6 +405,7 @@ impl<W: Write + Seek> FileEncoder<W> {
             Writer::Wav(w) => w.write(block, frames),
             Writer::Aiff(w) => w.write(block, frames),
             Writer::Flac(w) => w.write(block, frames),
+            #[cfg(not(target_arch = "wasm32"))]
             Writer::Opus(w) => w.write(block, frames),
         }
     }
@@ -411,6 +416,7 @@ impl<W: Write + Seek> FileEncoder<W> {
             Writer::Wav(w) => w.finish(),
             Writer::Aiff(w) => w.finish(),
             Writer::Flac(w) => w.finish(),
+            #[cfg(not(target_arch = "wasm32"))]
             Writer::Opus(w) => w.finish(),
         }
     }

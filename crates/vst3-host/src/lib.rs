@@ -45,15 +45,22 @@
 pub mod preset;
 pub mod scan;
 
+#[cfg(not(target_arch = "wasm32"))]
 #[allow(unsafe_code)]
 mod ffi;
+#[cfg(not(target_arch = "wasm32"))]
 use transit_host_common::gate;
+#[cfg(not(target_arch = "wasm32"))]
 mod params;
+#[cfg(not(target_arch = "wasm32"))]
 mod plugin;
+#[cfg(not(target_arch = "wasm32"))]
 mod registry;
 use transit_host_common::scan_cache;
+#[cfg(not(target_arch = "wasm32"))]
 mod trace;
 
+#[cfg(not(target_arch = "wasm32"))]
 pub use plugin::Vst3Plugin;
 pub use scan_cache::ScanSummary;
 
@@ -115,6 +122,7 @@ pub enum Vst3Error {
     Unsupported,
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 mod api {
     pub(crate) use super::ffi::adopt_main_thread;
     pub(crate) use super::ffi::exit_modules as shutdown;
@@ -129,6 +137,10 @@ mod api {
         (v.is_finite()).then_some(v as f32)
     }
 }
+
+#[cfg(target_arch = "wasm32")]
+#[path = "browser.rs"]
+mod api;
 
 /// What one [`crate::service_requests`] call did.
 #[derive(Debug, Clone, Copy, Default, PartialEq, Eq)]
@@ -259,14 +271,14 @@ pub fn add_search_dir(dir: &Path) -> usize {
 }
 
 /// Runs `hook` after each scan round loads its files, before publication. Only for registry tests.
-#[cfg(feature = "test-hooks")]
+#[cfg(all(feature = "test-hooks", not(target_arch = "wasm32")))]
 #[doc(hidden)]
 pub fn set_scan_hook(hook: Option<std::sync::Arc<dyn Fn() + Send + Sync>>) {
     registry::set_after_load_hook(hook)
 }
 
 /// Blocks until the background scan thread has ended and no rescan waits. Only for registry tests.
-#[cfg(feature = "test-hooks")]
+#[cfg(all(feature = "test-hooks", not(target_arch = "wasm32")))]
 #[doc(hidden)]
 pub fn wait_for_scans() {
     registry::wait_for_scans()
@@ -274,7 +286,7 @@ pub fn wait_for_scans() {
 
 /// Runs `f` while this thread holds every live instance (#78): a `process` in `f` skips its block
 /// as it does while the main thread services the instance. Only for host tests.
-#[cfg(feature = "test-hooks")]
+#[cfg(all(feature = "test-hooks", not(target_arch = "wasm32")))]
 #[doc(hidden)]
 pub fn while_instances_held<R>(f: impl FnOnce() -> R) -> R {
     plugin::while_held(f)
@@ -282,7 +294,7 @@ pub fn while_instances_held<R>(f: impl FnOnce() -> R) -> R {
 
 /// Runs `f` while this thread holds the loaded-module cache lock, as a second plug-in main
 /// thread running its own [`shutdown`] does (#235). Only for host tests.
-#[cfg(feature = "test-hooks")]
+#[cfg(all(feature = "test-hooks", not(target_arch = "wasm32")))]
 #[doc(hidden)]
 pub fn while_module_cache_held<R>(f: impl FnOnce() -> R) -> R {
     ffi::while_cache_held(f)
@@ -290,7 +302,7 @@ pub fn while_module_cache_held<R>(f: impl FnOnce() -> R) -> R {
 
 /// How often a [`shutdown`] call found the loaded-module cache lock held by another thread.
 /// Only for host tests.
-#[cfg(feature = "test-hooks")]
+#[cfg(all(feature = "test-hooks", not(target_arch = "wasm32")))]
 #[doc(hidden)]
 #[must_use]
 pub fn module_exits_contended() -> usize {
@@ -298,7 +310,7 @@ pub fn module_exits_contended() -> usize {
 }
 
 /// How many host call trace records were made so far (#651). Only for host tests.
-#[cfg(feature = "test-hooks")]
+#[cfg(all(feature = "test-hooks", not(target_arch = "wasm32")))]
 #[doc(hidden)]
 #[must_use]
 pub fn trace_records_made() -> u64 {
@@ -307,7 +319,7 @@ pub fn trace_records_made() -> u64 {
 
 /// Restricts scans to extra folders for deterministic registry tests. Defaults to false;
 /// enabling test hooks alone does not change normal search paths or installed-plugin smoke tests.
-#[cfg(feature = "test-hooks")]
+#[cfg(all(feature = "test-hooks", not(target_arch = "wasm32")))]
 #[doc(hidden)]
 pub fn set_scan_extra_dirs_only(only: bool) {
     registry::set_scan_extra_dirs_only(only)
@@ -365,6 +377,7 @@ pub fn instantiate(id: &str) -> Result<Box<dyn Plugin>, Vst3Error> {
 
 /// Like [`instantiate`], but returns the concrete [`Vst3Plugin`] (for its extra methods, such
 /// as [`Vst3Plugin::editor_size`]).
+#[cfg(not(target_arch = "wasm32"))]
 pub fn instantiate_plugin(id: &str) -> Result<Vst3Plugin, Vst3Error> {
     registry::instantiate_plugin(id)
 }
@@ -392,6 +405,7 @@ pub fn offline_scope() -> OfflineScope {
     OfflineScope(())
 }
 
+#[cfg(not(target_arch = "wasm32"))]
 pub(crate) fn offline_active() -> bool {
     OFFLINE_SCOPES.load(std::sync::atomic::Ordering::SeqCst) > 0
 }
@@ -420,6 +434,7 @@ pub fn create(id: &str) -> Option<Box<dyn Plugin>> {
 pub fn service_requests() -> Serviced {
     let out = api::service_requests();
     // The host call trace (#651) is written here, on the plug-in main thread.
+    #[cfg(not(target_arch = "wasm32"))]
     trace::drain();
     out
 }

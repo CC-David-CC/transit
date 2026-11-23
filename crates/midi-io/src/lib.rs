@@ -137,7 +137,7 @@ impl MidiIo {
     /// (ALSA, CoreMIDI); WinMM ignores it.
     #[must_use]
     pub fn new(client_name: &str) -> Self {
-        Self::with_backend(Box::new(backend::Midir { client_name: client_name.to_owned() }))
+        Self::with_backend(backend::new(client_name))
     }
 
     pub(crate) fn with_backend(backend: Box<dyn Backend>) -> Self {
