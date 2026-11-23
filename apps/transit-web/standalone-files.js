@@ -42,15 +42,13 @@ if (!integrated) {
   });
   picker.addEventListener("cancel", () => { busy = false; });
 
-  function saveDownload(api) {
-    const { bytes, name } = api.project_snapshot();
-    const url = URL.createObjectURL(new Blob([bytes], { type: "application/zip" }));
+  function download({ bytes, name }, type) {
+    const url = URL.createObjectURL(new Blob([bytes], { type }));
     const link = document.createElement("a");
     link.href = url;
     link.download = name;
     link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
-    api.workspace_status("Session download requested. Unsaved changes stay marked until a workspace save is confirmed.");
   }
 
   function handleRequest() {
@@ -62,8 +60,15 @@ if (!integrated) {
       if (request === "open") {
         busy = true;
         picker.click();
+      } else if (request === "export") {
+        const audio = api.take_audio_export();
+        if (audio) {
+          download(audio, "audio/wav");
+          api.workspace_status("WAV download requested.");
+        }
       } else if (request) {
-        saveDownload(api);
+        download(api.project_snapshot(), "application/zip");
+        api.workspace_status("Session download requested. Unsaved changes stay marked until a workspace save is confirmed.");
       }
     } catch (error) {
       busy = false;

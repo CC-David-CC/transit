@@ -3,6 +3,8 @@
 use super::StudioApp;
 use transit_engine::io;
 
+pub type DeliverExport = Box<dyn Fn(String, Vec<u8>) -> Result<(), String>>;
+
 #[derive(Clone, Copy)]
 pub enum WorkspaceFileRequest {
     Open,

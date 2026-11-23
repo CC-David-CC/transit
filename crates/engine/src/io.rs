@@ -362,9 +362,14 @@ pub mod kit_presets;
 pub mod presets;
 pub(crate) use bounce::{bounce_layout, check_bounce_range};
 
-/// Where a bounce is written: its part file.
+#[cfg(any(test, target_arch = "wasm32"))]
+mod browser_bounce;
+
+/// Where a bounce is written. Browser mix exports retain the bytes for the host.
 enum Out {
     File(std::io::BufWriter<std::fs::File>),
+    #[cfg(target_arch = "wasm32")]
+    Memory(browser_bounce::BrowserBounce),
 }
 
 impl Out {
@@ -385,6 +390,8 @@ impl Out {
                 });
                 replace_with(part, path, synced).map(|()| len)
             }
+            #[cfg(target_arch = "wasm32")]
+            Out::Memory(_) => Err(EngineError::Io("Browser export bytes have no native output path.".into())),
         }
     }
 }
@@ -393,12 +400,16 @@ impl std::io::Write for Out {
     fn write(&mut self, buf: &[u8]) -> std::io::Result<usize> {
         match self {
             Out::File(f) => f.write(buf),
+            #[cfg(target_arch = "wasm32")]
+            Out::Memory(m) => m.write(buf),
         }
     }
 
     fn flush(&mut self) -> std::io::Result<()> {
         match self {
             Out::File(f) => f.flush(),
+            #[cfg(target_arch = "wasm32")]
+            Out::Memory(m) => m.flush(),
         }
     }
 }
@@ -407,6 +418,8 @@ impl std::io::Seek for Out {
     fn seek(&mut self, pos: std::io::SeekFrom) -> std::io::Result<u64> {
         match self {
             Out::File(f) => f.seek(pos),
+            #[cfg(target_arch = "wasm32")]
+            Out::Memory(m) => m.seek(pos),
         }
     }
 }

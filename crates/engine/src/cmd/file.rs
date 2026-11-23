@@ -442,6 +442,26 @@ fn bounce(e: &mut Engine, p: &Value) -> Result<Value> {
 
 /// The bounce `file.bounce_mix` runs for `p`, not rendered yet.
 pub fn bounce_job(e: &Engine, p: &Value) -> Result<crate::io::Bounce> {
+    bounce_job_with(e, p, crate::io::Bounce::with_options)
+}
+
+/// A WAV mix export whose bytes remain available for the browser host.
+#[cfg(target_arch = "wasm32")]
+pub fn browser_bounce_job(e: &Engine, p: &Value) -> Result<crate::io::Bounce> {
+    bounce_job_with(e, p, crate::io::Bounce::with_browser_output)
+}
+
+fn bounce_job_with(
+    e: &Engine,
+    p: &Value,
+    start: impl FnOnce(
+        std::sync::Arc<transit_model::Session>,
+        &std::path::Path,
+        transit_time::Range,
+        &transit_audio_io::EncodeOptions,
+        crate::io::BounceOptions,
+    ) -> Result<crate::io::Bounce>,
+) -> Result<crate::io::Bounce> {
     let path = str_param(p, "path").ok_or_else(|| bad("file.bounce_mix", "`path` required"))?.to_string();
     super::external_instrument::render_guard(e, "file.bounce_mix", p)?;
     let r = range_param(e, "file.bounce_mix", p)?;
@@ -454,13 +474,7 @@ pub fn bounce_job(e: &Engine, p: &Value) -> Result<crate::io::Bounce> {
     let normalize = bool_or(p, "normalize", false);
     let fold = fold_down_param(p, "file.bounce_mix")?;
     let bus = bounce_bus(e, p)?;
-    crate::io::Bounce::with_options(
-        e.session_arc(),
-        std::path::Path::new(&path),
-        r,
-        &opts,
-        crate::io::BounceOptions { bus, normalize, fold_stereo: fold },
-    )
+    start(e.session_arc(), std::path::Path::new(&path), r, &opts, crate::io::BounceOptions { bus, normalize, fold_stereo: fold })
 }
 
 /// `file.bounce_paths`: one file per output path, in one pass.

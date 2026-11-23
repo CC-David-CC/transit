@@ -393,7 +393,10 @@ impl StudioApp {
         let range = if bounce_range(s).is_empty() { BounceRange::Whole } else { BounceRange::Selection };
         let name = format!("{}.wav", transit_engine::io::sanitize_name(&s.name));
         // The session rule (#385): its folder, else the remembered session folder, else Music.
+        #[cfg(not(target_arch = "wasm32"))]
         let dir = self.session_dir_or(&default_dir());
+        #[cfg(target_arch = "wasm32")]
+        let dir = std::path::PathBuf::new();
         self.finish.bounce_form = Some(BounceForm {
             range,
             source: "main".into(),
@@ -430,6 +433,16 @@ impl StudioApp {
     /// Start the bounce the form describes: `file.bounce_mix`'s job, rendered a slice per frame.
     pub fn start_bounce(&mut self) -> Result<(), String> {
         let Some(f) = self.finish.bounce_form.clone() else { return Err("no export form".into()) };
+        #[cfg(target_arch = "wasm32")]
+        if f.format != "wav" || f.by_path || f.consolidated || f.realtime || f.realtime_stems {
+            self.status = "Browser export supports an offline WAV mix. Other formats, stems and device renders require the desktop app.".into();
+            return Err(self.status.clone());
+        }
+        #[cfg(target_arch = "wasm32")]
+        if self.services.workspace_export.is_none() {
+            self.status = "This browser host cannot receive rendered audio.".into();
+            return Err(self.status.clone());
+        }
         let s = self.engine.session();
         let (start, end) = if f.consolidated {
             // From the bar holding the session start, as the engine renders it (ADR 0052 decision 10).
@@ -466,7 +479,11 @@ impl StudioApp {
             return Err(self.status.clone());
         }
         path = fit_extension(&path, &f.format);
-        if path.exists() && self.finish.replace != Replace::Yes {
+        #[cfg(target_arch = "wasm32")]
+        {
+            path = std::path::PathBuf::from(path.file_name().unwrap_or_default());
+        }
+        if cfg!(not(target_arch = "wasm32")) && path.exists() && self.finish.replace != Replace::Yes {
             self.finish.replace = Replace::Asking;
             self.status = format!("{} exists", path.display());
             return Err(self.status.clone());
@@ -490,8 +507,17 @@ impl StudioApp {
         if f.without_external {
             p["without_external"] = json!(true);
         }
-        self.capture_plugin_states()?;
-        match transit_engine::cmd::bounce_job(&self.engine, &p) {
+        #[cfg(not(target_arch = "wasm32"))]
+        let job = {
+            self.capture_plugin_states()?;
+            transit_engine::cmd::bounce_job(&self.engine, &p)
+        };
+        #[cfg(target_arch = "wasm32")]
+        let job = {
+            self.capture_workspace_states()?;
+            transit_engine::cmd::browser_bounce_job(&self.engine, &p)
+        };
+        match job {
             Ok(job) => {
                 self.finish.job = Some(job);
                 self.finish.bounce_form = None;
@@ -730,6 +756,7 @@ impl StudioApp {
 }
 
 /// Where a bounce goes by default when the session was never saved: the user's Music folder.
+#[cfg(not(target_arch = "wasm32"))]
 fn default_dir() -> std::path::PathBuf {
     if cfg!(test) {
         // Tests never point at the user's folders.
@@ -829,7 +856,17 @@ pub fn step_bounce(app: &mut StudioApp, ctx: &egui::Context) {
         }
         Ok(Some(done)) => {
             app.finish.layout.last_bounce = Some(json!({"path": path, "seconds": secs, "bytes": done.bytes, "peak_db": done.peak_db}));
-            format!("Exported to {path} ({secs:.1} s, peak {:.1} dBFS)", done.peak_db)
+            #[cfg(not(target_arch = "wasm32"))]
+            let status = format!("Exported to {path} ({secs:.1} s, peak {:.1} dBFS)", done.peak_db);
+            #[cfg(target_arch = "wasm32")]
+            let status = match (app.services.workspace_export.as_ref(), job.take_browser_output()) {
+                (Some(deliver), Some(bytes)) => match deliver(path.clone(), bytes) {
+                    Ok(()) => format!("{path} is ready to save."),
+                    Err(err) => err,
+                },
+                _ => "The browser host did not receive the exported audio.".into(),
+            };
+            status
         }
         Err(e) => e.to_string(),
     };
@@ -1006,6 +1043,8 @@ pub fn bounce_dialog(app: &mut StudioApp, ctx: &egui::Context) {
         ui.set_width(420.0);
         ui.spacing_mut().item_spacing = vec2(crate::theme::SPACE, crate::theme::SPACE);
         ui.label(egui::RichText::new("Export Audio").strong().size(15.0));
+        #[cfg(target_arch = "wasm32")]
+        ui.label("Browser export supports WAV mixes up to 64 MiB. Other formats, stems and hardware renders require the desktop app.");
         let sel = bounce_range(&s);
         let sel_text = if sel.is_empty() {
             "Selection (none)".to_string()
@@ -1036,7 +1075,8 @@ pub fn bounce_dialog(app: &mut StudioApp, ctx: &egui::Context) {
         } else {
             "mix"
         };
-        if let Some(v) = choices(ui, current, &items, &mut lay.modes) {
+        let mode_items = if cfg!(target_arch = "wasm32") { &items[..1] } else { &items[..] };
+        if let Some(v) = choices(ui, current, mode_items, &mut lay.modes) {
             f.consolidated = v == "consolidated";
             f.by_path = v == "paths";
         }
@@ -1066,7 +1106,8 @@ pub fn bounce_dialog(app: &mut StudioApp, ctx: &egui::Context) {
         ui.label(egui::RichText::new("Format").color(TOKENS.text_dim));
         let items: Vec<(String, String)> =
             [("WAV", "wav"), ("AIFF", "aiff"), ("FLAC", "flac"), ("Opus", "opus")].iter().map(|(a, b)| (a.to_string(), b.to_string())).collect();
-        if let Some(v) = choices_with_help(ui, &f.format, &items, &mut lay.formats, Some(crate::help::Id::BounceFormat)) {
+        let formats = if cfg!(target_arch = "wasm32") { &items[..1] } else { &items[..] };
+        if let Some(v) = choices_with_help(ui, &f.format, formats, &mut lay.formats, Some(crate::help::Id::BounceFormat)) {
             f.format = v;
         }
         if f.format == "opus" {
@@ -1115,13 +1156,17 @@ pub fn bounce_dialog(app: &mut StudioApp, ctx: &egui::Context) {
                 choose = b.clicked();
             });
         } else {
-            ui.label(egui::RichText::new("Destination").color(TOKENS.text_dim));
+            let destination_label = if cfg!(target_arch = "wasm32") { "File name" } else { "Destination" };
+            ui.label(egui::RichText::new(destination_label).color(TOKENS.text_dim));
             ui.horizontal(|ui| {
                 let field = crate::chrome::text_field(ui, egui::TextEdit::singleline(&mut f.path).id(path_id).desired_width(320.0));
                 lay.path = crate::arrange::r4(field.rect);
-                let b = ui.button("Choose…");
-                lay.choose = crate::arrange::r4(b.rect);
-                choose = b.clicked();
+                #[cfg(not(target_arch = "wasm32"))]
+                {
+                    let b = ui.button("Choose…");
+                    lay.choose = crate::arrange::r4(b.rect);
+                    choose = b.clicked();
+                }
             });
         }
         ui.add_space(crate::theme::SPACE);

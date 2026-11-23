@@ -26,6 +26,8 @@ pub struct Bounce {
     peak: f32,
     meter: transit_dsp::meter::LoudnessMeter,
     enc: Option<transit_audio_io::FileEncoder<Out>>,
+    #[cfg(target_arch = "wasm32")]
+    memory: Option<Vec<u8>>,
     /// The streamed takes checked before the render, checked again before the file is kept.
     disk: DiskReads,
 }
@@ -65,20 +67,56 @@ impl Bounce {
 
     /// Starts a bounce with named rendering choices. See [`Self::new`] for output semantics.
     pub fn with_options(s: Arc<Session>, path: &Path, r: Range, opts: &EncodeOptions, options: BounceOptions) -> Result<Bounce> {
+        Self::with_output(s, path, r, opts, options, |path, part, _channels| {
+            crate::file_access::check_write(path).map_err(EngineError::Io)?;
+            crate::file_access::check_write(part).map_err(EngineError::Io)?;
+            Out::create(part).map_err(|error| EngineError::Io(format!("{}: {}", path.display(), transit_audio_io::AudioError::Io(error))))
+        })
+    }
+
+    #[cfg(target_arch = "wasm32")]
+    pub(crate) fn with_browser_output(s: Arc<Session>, path: &Path, r: Range, opts: &EncodeOptions, options: BounceOptions) -> Result<Bounce> {
+        Self::with_output(s, path, r, opts, options, |_path, _part, channels| {
+            use transit_audio_io::BitDepth;
+            if opts.format != FileFormat::Wav {
+                return Err(EngineError::Io("Browser mix export supports WAV.".into()));
+            }
+            let sample_bytes = match opts.bit_depth {
+                BitDepth::Int16 => 2,
+                BitDepth::Int24 => 3,
+                BitDepth::Int32 | BitDepth::Float32 => 4,
+            };
+            let bytes = r.len().unsigned_abs().saturating_mul(channels as u64).saturating_mul(sample_bytes);
+            // Leave room for the WAV container and metadata.
+            if bytes > browser_bounce::MAX_BYTES as u64 - 4096 {
+                return Err(EngineError::Io("Browser WAV exports are limited to 64 MiB.".into()));
+            }
+            Ok(Out::Memory(browser_bounce::BrowserBounce::default()))
+        })
+    }
+
+    fn with_output(
+        s: Arc<Session>,
+        path: &Path,
+        r: Range,
+        opts: &EncodeOptions,
+        options: BounceOptions,
+        out: impl FnOnce(&Path, &Path, usize) -> Result<Out>,
+    ) -> Result<Bounce> {
         let BounceOptions { bus, normalize, fold_stereo } = options;
         check_bounce_range(&s, r, "file.bounce_mix")?;
         let disk = DiskReads::refuse(&s, "file.bounce_mix", None, r)?;
         let (fmt, channels, fold) = bounce_layout(&s, bus, fold_stereo);
         let name = path.file_name().map_or_else(|| "bounce".into(), |n| n.to_string_lossy().into_owned());
         let part = path.with_file_name(format!("{name}.part"));
-        crate::file_access::check_write(path).map_err(EngineError::Io)?;
-        crate::file_access::check_write(&part).map_err(EngineError::Io)?;
+        let output = out(path, &part, channels)?;
         let enc = (|| -> std::result::Result<_, transit_audio_io::AudioError> {
-            let enc = transit_audio_io::FileEncoder::new(Out::create(&part)?, opts, channels, s.sample_rate.hz(), Some(fmt.channel_mask()))?;
+            let enc = transit_audio_io::FileEncoder::new(output, opts, channels, s.sample_rate.hz(), Some(fmt.channel_mask()))?;
             enc.check_room(u64::try_from(r.len()).unwrap_or(0))?;
             Ok(enc)
         })()
         .map_err(|err| {
+            #[cfg(not(target_arch = "wasm32"))]
             let _ = std::fs::remove_file(&part);
             EngineError::Io(format!("{}: {err}", path.display()))
         })?;
@@ -104,6 +142,8 @@ impl Bounce {
             peak: 0.0,
             meter,
             enc: Some(enc),
+            #[cfg(target_arch = "wasm32")]
+            memory: None,
             disk,
         })
     }
@@ -168,11 +208,29 @@ impl Bounce {
         }
     }
 
+    /// Takes the completed browser export for host delivery.
+    #[cfg(target_arch = "wasm32")]
+    pub fn take_browser_output(&mut self) -> Option<Vec<u8>> {
+        self.memory.take()
+    }
+
     fn finish(&mut self) -> Result<Bounced> {
         // A take that failed mid-render printed silence: the part file is dropped, never kept.
         self.disk.verify("file.bounce_mix")?;
         let bytes = match self.enc.take() {
-            Some(enc) => enc.finish().map_err(|err| EngineError::Io(format!("{}: {err}", self.path.display())))?.complete(&self.part, &self.path)?,
+            Some(enc) => {
+                let out = enc.finish().map_err(|err| EngineError::Io(format!("{}: {err}", self.path.display())))?;
+                match out {
+                    #[cfg(target_arch = "wasm32")]
+                    Out::Memory(out) => {
+                        let bytes = out.into_bytes();
+                        let size = bytes.len() as u64;
+                        self.memory = Some(bytes);
+                        size
+                    }
+                    file => file.complete(&self.part, &self.path)?,
+                }
+            }
             None => 0,
         };
         Ok(Bounced {
@@ -188,6 +246,7 @@ impl Drop for Bounce {
     /// Removes the part file unless the bounce completed (which renamed it).
     fn drop(&mut self) {
         drop(self.enc.take());
+        #[cfg(not(target_arch = "wasm32"))]
         let _ = std::fs::remove_file(&self.part);
     }
 }

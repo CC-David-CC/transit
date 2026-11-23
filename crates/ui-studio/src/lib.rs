@@ -130,6 +130,9 @@ pub struct Services {
     #[cfg(target_arch = "wasm32")]
     /// File commands handled by the browser host after the current frame.
     pub workspace_file: Option<Box<dyn Fn(WorkspaceFileRequest)>>,
+    #[cfg(target_arch = "wasm32")]
+    /// Deliver finished WAV bytes to the browser host.
+    pub workspace_export: Option<workspace::DeliverExport>,
     /// Pick a file to open for a purpose (`session.open`, `folder`, ...), starting in the given
     /// folder when there is one (#385); `None`: the dialog's own memory.
     pub pick_open: Option<Box<dyn Fn(&str, Option<&std::path::Path>) -> Option<String>>>,

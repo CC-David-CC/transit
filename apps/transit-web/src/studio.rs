@@ -12,6 +12,12 @@ thread_local! {
     static CONTEXT: RefCell<Option<egui::Context>> = const { RefCell::new(None) };
     static READY: Cell<bool> = const { Cell::new(false) };
     static REQUEST: Cell<Option<WorkspaceFileRequest>> = const { Cell::new(None) };
+    static AUDIO_EXPORT: RefCell<Option<AudioExport>> = const { RefCell::new(None) };
+}
+
+struct AudioExport {
+    name: String,
+    bytes: Vec<u8>,
 }
 
 fn with_studio<T>(edit: impl FnOnce(&mut StudioApp) -> Result<T, String>) -> Result<T, JsValue> {
@@ -95,13 +101,34 @@ pub fn project_saved(saved_revision: &str, name: &str) -> Result<bool, JsValue> 
 
 #[wasm_bindgen]
 pub fn take_file_request() -> Option<String> {
-    REQUEST.take().map(|request| {
-        match request {
-            WorkspaceFileRequest::Open => "open",
-            WorkspaceFileRequest::Save => "save",
-            WorkspaceFileRequest::SaveAs => "save-as",
+    let regular = REQUEST.take().map(|request| match request {
+        WorkspaceFileRequest::Open => "open",
+        WorkspaceFileRequest::Save => "save",
+        WorkspaceFileRequest::SaveAs => "save-as",
+    });
+    regular.or_else(|| AUDIO_EXPORT.with_borrow(|export| export.is_some().then_some("export"))).map(str::to_owned)
+}
+
+#[wasm_bindgen]
+pub fn take_audio_export() -> Result<Option<js_sys::Object>, JsValue> {
+    AUDIO_EXPORT
+        .take()
+        .map(|export| {
+            let result = js_sys::Object::new();
+            js_sys::Reflect::set(&result, &"name".into(), &export.name.into())?;
+            js_sys::Reflect::set(&result, &"bytes".into(), &js_sys::Uint8Array::from(export.bytes.as_slice()))?;
+            Ok(result)
+        })
+        .transpose()
+}
+
+fn stage_audio_export(name: String, bytes: Vec<u8>) -> Result<(), String> {
+    AUDIO_EXPORT.with_borrow_mut(|pending| {
+        if pending.is_some() {
+            return Err("Save or cancel the previous audio export first.".into());
         }
-        .to_owned()
+        *pending = Some(AudioExport { name, bytes });
+        Ok(())
     })
 }
 
@@ -136,7 +163,11 @@ pub fn start() {
                 Box::new(|cc| {
                     let engine = Engine::default();
                     let player = transit_playback::Player::new(engine.session_arc());
-                    let services = Services { workspace_file: Some(Box::new(|request| REQUEST.set(Some(request)))), ..Services::default() };
+                    let services = Services {
+                        workspace_file: Some(Box::new(|request| REQUEST.set(Some(request)))),
+                        workspace_export: Some(Box::new(stage_audio_export)),
+                        ..Services::default()
+                    };
                     let mut app = StudioApp::new(engine, Some(player), services);
                     app.about.app_version = env!("CARGO_PKG_VERSION").to_owned();
                     let studio = Rc::new(RefCell::new(app));
