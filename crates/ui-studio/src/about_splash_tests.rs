@@ -10,6 +10,7 @@ struct T {
     ctx: egui::Context,
     time: f64,
     copied: Vec<String>,
+    shapes: Vec<egui::epaint::ClippedShape>,
     /// The screen in points (1400x800 unless a test sets it).
     screen: egui::Vec2,
 }
@@ -21,7 +22,7 @@ fn mid(r: [f32; 4]) -> (f32, f32) {
 impl T {
     fn new() -> T {
         let app = StudioApp::new(transit_engine::Engine::default(), None, Services::default());
-        let mut t = T { app, ctx: egui::Context::default(), time: 0.0, copied: Vec::new(), screen: egui::vec2(1400.0, 800.0) };
+        let mut t = T { app, ctx: egui::Context::default(), time: 0.0, copied: Vec::new(), shapes: Vec::new(), screen: egui::vec2(1400.0, 800.0) };
         t.frames(3);
         t
     }
@@ -41,12 +42,24 @@ impl T {
                 app.ui(ui);
             });
             out.textures_delta.clear();
+            self.shapes = out.shapes;
             for c in &out.platform_output.commands {
                 if let egui::OutputCommand::CopyText(t) = c {
                     self.copied.push(t.clone());
                 }
             }
         }
+    }
+
+    fn paints(&self, label: &str) -> bool {
+        fn contains(shape: &egui::Shape, label: &str) -> bool {
+            match shape {
+                egui::Shape::Text(text) => text.galley.job.text == label,
+                egui::Shape::Vec(shapes) => shapes.iter().any(|s| contains(s, label)),
+                _ => false,
+            }
+        }
+        self.shapes.iter().any(|s| contains(&s.shape, label))
     }
 
     fn click(&mut self, at: (f32, f32)) {
@@ -297,10 +310,38 @@ impl egui::Plugin for RowCounter {
 }
 
 /// Count the rows the About window paints for each paragraph: install before the frames that draw it.
-fn count_rows(ctx: &egui::Context, layer: egui::LayerId) -> std::sync::Arc<std::sync::Mutex<std::collections::HashMap<String, usize>>> {
+pub(crate) fn count_rows(ctx: &egui::Context, layer: egui::LayerId) -> std::sync::Arc<std::sync::Mutex<std::collections::HashMap<String, usize>>> {
     let rows = std::sync::Arc::new(std::sync::Mutex::new(std::collections::HashMap::new()));
     ctx.add_plugin(RowCounter { layer, rows: rows.clone() });
     rows
+}
+
+#[test]
+fn webos_help_and_about_keep_credits_and_hide_release_and_repository_controls() {
+    let mut t = T::new();
+    t.app.update.notice = Some(crate::update::UpdateNotice { version: "99".into(), url: "https://example.com/release".into() });
+    t.frames(3);
+    assert!(t.paints("Open release page"), "standalone status bar offers the available release");
+    t.app.services.workspace_file = Some(crate::WorkspaceFiles { request: Box::new(|_| {}), webos_desktop: true });
+    t.app.services.update_check = Some(Box::new(|| panic!("WebOS started a standalone update check")));
+    assert!(t.app.check_for_updates_now().is_err());
+    t.frames(3);
+    assert!(!t.paints("Open release page"), "the WebOS status bar omits the release action");
+    let rows = count_rows(&t.ctx, crate::layout_gate::window("About transit"));
+    t.menu("Help");
+    let menu = t.inspect()["bar_menu"].as_array().unwrap().clone();
+    assert!(menu.iter().any(|i| i["label"] == "Info Panel"));
+    assert!(!menu.iter().any(|i| i["label"] == "Check for Updates…" || i["label"] == "Check for New Versions on Launch"));
+    t.menu("About transit…");
+    {
+        let painted = rows.lock().unwrap();
+        assert!(painted.contains_key("Forked from SoundCraft by storytold, October 2026"));
+        assert!(painted.contains_key("Licensed MIT OR Apache-2.0"));
+        assert!(painted.contains_key(crate::about::THIRD_PARTY) && painted.contains_key(crate::about::TRADEMARKS));
+        assert!(!painted.keys().any(|s| s.to_lowercase().contains("github") || s == "Open release page"));
+    }
+    t.click(mid(rect(&t.inspect()["about"]["copy"])));
+    assert!(t.copied.last().is_some_and(|s| s.contains("OS:") && !s.contains("github.com")));
 }
 
 /// The About window is a fixed 560 points of content wide (the window about 594 with the body padding), its

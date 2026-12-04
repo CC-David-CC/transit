@@ -71,9 +71,16 @@ pub fn check_due(last: u64, now: u64) -> bool {
 }
 
 impl StudioApp {
+    /// A desktop-hosted session gets its release and updates with WebOS.
+    pub(crate) fn release_notice(&self) -> Option<&UpdateNotice> {
+        if self.services.webos_desktop() { None } else { self.update.notice.as_ref() }
+    }
+
     /// Why Help > Check for Updates is unavailable, or `None` when it works.
     pub fn update_check_unavailable(&self) -> Option<&'static str> {
-        if self.services.update_check.is_some() {
+        if self.services.webos_desktop() {
+            Some("WebOS manages updates for this app.")
+        } else if self.services.update_check.is_some() {
             None
         } else if self.services.update_off_by_env {
             Some(DISABLED_BY_ENV)
@@ -106,6 +113,9 @@ impl StudioApp {
     /// Once a frame: start the launch check when it is due (after the splash, the preference on, no
     /// check in the last 24 hours) and take in an outcome that has arrived.
     pub fn update_tick(&mut self, ctx: &egui::Context) {
+        if self.services.webos_desktop() {
+            return;
+        }
         if !self.update.auto_done && !self.splash.visible && self.services.update_check.is_some() {
             self.update.auto_done = true;
             if self.ui.check_for_updates && check_due(self.ui.last_update_check, now()) {

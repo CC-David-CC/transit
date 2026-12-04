@@ -12,6 +12,8 @@ struct T {
     app: StudioApp,
     ctx: egui::Context,
     time: f64,
+    opened_tabs: Vec<String>,
+    shapes: Vec<egui::epaint::ClippedShape>,
 }
 
 fn mid(r: [f32; 4]) -> egui::Pos2 {
@@ -21,7 +23,7 @@ fn mid(r: [f32; 4]) -> egui::Pos2 {
 impl T {
     fn new() -> T {
         let app = StudioApp::new(transit_engine::Engine::default(), None, Services::default());
-        let mut t = T { app, ctx: egui::Context::default(), time: 0.0 };
+        let mut t = T { app, ctx: egui::Context::default(), time: 0.0, opened_tabs: Vec::new(), shapes: Vec::new() };
         t.frames(3);
         t
     }
@@ -42,6 +44,12 @@ impl T {
                 app.ui(ui);
             });
             out.textures_delta.clear();
+            self.shapes = out.shapes;
+            for command in out.platform_output.commands {
+                if let egui::OutputCommand::OpenUrl(url) = command {
+                    self.opened_tabs.push(url.url);
+                }
+            }
         }
     }
 
@@ -62,11 +70,47 @@ impl T {
 
     /// Shift+? as a keyboard reports it.
     fn toggle_key(&mut self) {
-        let modifiers = Modifiers::SHIFT;
+        self.key(Key::Questionmark, Modifiers::SHIFT);
+    }
+
+    fn key(&mut self, key: Key, modifiers: Modifiers) {
         for pressed in [true, false] {
-            self.app.synthetic.push(Event::Key { key: Key::Questionmark, physical_key: None, pressed, repeat: false, modifiers });
+            self.app.synthetic.push(Event::Key { key, physical_key: None, pressed, repeat: false, modifiers });
         }
         self.frames(5);
+    }
+
+    fn clipboard(&mut self, event: Event) {
+        self.app.synthetic_mods = Some(Modifiers::COMMAND);
+        self.app.synthetic.push(event);
+        self.frames(1);
+        self.app.synthetic_mods = Some(Modifiers::NONE);
+        self.frames(2);
+    }
+
+    fn click_reader_label(&mut self, label: &str) {
+        fn point(shape: &egui::Shape, label: &str) -> Option<egui::Pos2> {
+            match shape {
+                egui::Shape::Text(text) if text.galley.job.text == label => Some(shape.visual_bounding_rect().center()),
+                egui::Shape::Vec(shapes) => shapes.iter().find_map(|s| point(s, label)),
+                _ => None,
+            }
+        }
+        self.point_at(egui::pos2(700.0, 450.0));
+        for _ in 0..24 {
+            if let Some(at) = self.shapes.iter().rev().find_map(|s| point(&s.shape, label).filter(|p| s.clip_rect.contains(*p))) {
+                self.click(at);
+                return;
+            }
+            self.app.synthetic.push(Event::MouseWheel {
+                unit: egui::MouseWheelUnit::Point,
+                delta: egui::vec2(0.0, -200.0),
+                modifiers: Modifiers::NONE,
+                phase: egui::TouchPhase::Move,
+            });
+            self.frames(3);
+        }
+        panic!("missing reader control {label}");
     }
 
     fn panel_on(&mut self) {
@@ -250,6 +294,7 @@ fn hovering_with_the_panel_off_shows_nothing_and_a_resting_pointer_is_explained_
 #[test]
 fn more_opens_the_docs_page_of_the_entry() {
     let mut t = T::new();
+    t.app.services.workspace_file = Some(crate::WorkspaceFiles { request: Box::new(|_| {}), webos_desktop: false });
     t.telemetry();
     t.panel_on();
     t.frames(3);
@@ -260,7 +305,118 @@ fn more_opens_the_docs_page_of_the_entry() {
     t.click(mid(more));
     let expected = help::entry(Id::TelemetryOverBudget).and_then(|e| e.url());
     assert_eq!(t.app.help.opened_url, expected);
+    assert_eq!(t.opened_tabs, expected.clone().into_iter().collect::<Vec<_>>());
     assert!(expected.is_some_and(|u| u.ends_with("docs/troubleshooting.md#callback-telemetry-figures")));
+}
+
+#[test]
+fn webos_more_reads_the_selected_document_section_in_the_studio() {
+    let mut t = T::new();
+    t.app.services.workspace_file = Some(crate::WorkspaceFiles { request: Box::new(|_| {}), webos_desktop: true });
+    let text = crate::about_splash_tests::count_rows(&t.ctx, crate::layout_gate::modal("transit_help"));
+    let (track, clip, bar) = crate::tests::track_with_clip(&mut t.app);
+    t.app.click_clip(clip, false);
+    t.app.copy_selected(false).unwrap();
+    t.app.set_cursor(4 * bar, Some(track));
+    let clips = crate::tests::clips_on(&t.app, track);
+    t.telemetry();
+    t.panel_on();
+    t.frames(3);
+    let at = t.target("telemetry.over_budget");
+    t.point_at(at);
+    let more = t.app.help.layout.more;
+    assert!(more[2] > more[0]);
+    t.click(mid(more));
+    {
+        let painted = text.lock().unwrap();
+        assert!(painted.contains_key("Troubleshooting") && painted.contains_key("Callback Telemetry figures"));
+        assert!(painted.keys().any(|s| s.contains("Callbacks among the last 1,024")));
+    }
+    assert!(t.opened_tabs.is_empty());
+    t.clipboard(Event::Cut);
+    assert_eq!(crate::tests::clips_on(&t.app, track), clips, "Cut while reading keeps the selected clip");
+    t.clipboard(Event::Paste(String::new()));
+    assert_eq!(crate::tests::clips_on(&t.app, track), clips, "Paste while reading keeps the arrangement");
+    let cycle = t.app.engine.session().edit.loop_playback;
+    t.key(Key::C, Modifiers::NONE);
+    assert_eq!(t.app.engine.session().edit.loop_playback, cycle, "the reader owns the keyboard");
+    t.key(Key::Escape, Modifiers::NONE);
+    assert!(t.app.help.layout.rect[2] > t.app.help.layout.rect[0], "Escape returns to the Info panel");
+    t.key(Key::C, Modifiers::NONE);
+    assert_ne!(t.app.engine.session().edit.loop_playback, cycle, "the studio owns shortcuts again");
+    t.clipboard(Event::Paste(String::new()));
+    assert_eq!(crate::tests::clips_on(&t.app, track).len(), clips.len() + 1);
+}
+
+#[test]
+fn webos_help_over_bounce_in_place_keeps_the_original_form_and_project() {
+    let mut t = T::new();
+    t.app.services.workspace_file = Some(crate::WorkspaceFiles { request: Box::new(|_| {}), webos_desktop: true });
+    let (track, clip, _) = crate::tests::track_with_clip(&mut t.app);
+    t.app.click_clip(clip, false);
+    let clips = crate::tests::clips_on(&t.app, track);
+    t.panel_on();
+    t.app.open_bounce_clips();
+    t.frames(10);
+    for key in [Key::Escape, Key::Enter] {
+        let source = t.target(Id::BouncePlaceApply.key());
+        t.point_at(source);
+        let more = t.app.help.layout.more;
+        assert!(more[2] > more[0]);
+        t.click(mid(more));
+        assert!(t.app.help.reading_manual());
+        t.key(key, Modifiers::NONE);
+        assert!(matches!(t.app.dialog, Some(crate::Dialog::BounceInPlace)), "Help takes {key:?} before the bounce form");
+        assert_eq!(crate::tests::clips_on(&t.app, track), clips);
+    }
+    t.key(Key::Escape, Modifiers::NONE);
+    assert!(!t.app.help.reading_manual());
+    t.key(Key::Escape, Modifiers::NONE);
+    assert!(t.app.dialog.is_none());
+}
+
+#[test]
+fn webos_contents_and_related_topics_navigate_inside_the_reader() {
+    let mut t = T::new();
+    t.app.services.workspace_file = Some(crate::WorkspaceFiles { request: Box::new(|_| {}), webos_desktop: true });
+    let rows = crate::about_splash_tests::count_rows(&t.ctx, crate::layout_gate::modal("transit_help"));
+    t.panel_on();
+    let play = t.target("transport.play");
+    t.point_at(play);
+    t.click(mid(t.app.help.layout.more));
+    assert!(rows.lock().unwrap().contains_key("Contents"));
+    t.click_reader_label("Punching in while playing");
+    t.click_reader_label("Takes and comping");
+    {
+        let painted = rows.lock().unwrap();
+        assert!(painted.contains_key("Takes and comping"));
+        assert!(painted.keys().any(|s| s.contains("Record keeps a take per lap until Stop")));
+    }
+    t.click_reader_label("Contents");
+    t.click_reader_label("Appearance and interface size");
+    assert!(rows.lock().unwrap().keys().any(|s| s.contains("Interface zoom multiplies")));
+    t.click_reader_label("Close");
+    assert!(!t.app.help.reading_manual() && t.opened_tabs.is_empty());
+}
+
+#[test]
+fn webos_more_is_accessible_from_the_foreground_export_dialog() {
+    let mut t = T::new();
+    t.app.services.workspace_file = Some(crate::WorkspaceFiles { request: Box::new(|_| {}), webos_desktop: true });
+    crate::tests::track_with_clip(&mut t.app);
+    t.panel_on();
+    t.app.open_bounce();
+    t.frames(10);
+    let format = t.target(Id::BounceFormat.key());
+    t.point_at(format);
+    assert_eq!(t.app.help.shown, Some(Id::BounceFormat));
+    t.click(mid(t.app.help.layout.more));
+    assert!(t.app.help.reading_manual(), "More is clickable above the Export Audio backdrop");
+    assert!(t.app.finish.bounce_form.is_some());
+    t.key(Key::Escape, Modifiers::NONE);
+    assert!(!t.app.help.reading_manual() && t.app.finish.bounce_form.is_some());
+    t.key(Key::Escape, Modifiers::NONE);
+    assert!(t.app.finish.bounce_form.is_none());
 }
 
 #[test]

@@ -1,7 +1,7 @@
 use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 use transit_engine::{Engine, io};
-use transit_ui_studio::{Services, StudioApp, WorkspaceFileRequest};
+use transit_ui_studio::{Services, StudioApp, WorkspaceFileRequest, WorkspaceFiles};
 use wasm_bindgen::{JsCast, prelude::*};
 
 #[path = "../../transit/src/fonts.rs"]
@@ -150,8 +150,9 @@ pub fn start() {
             return;
         };
         let mut options = eframe::WebOptions::default();
-        if let Ok(search) = window.location().search()
-            && search.split(['?', '&']).any(|part| part == "webgl")
+        let search = window.location().search().unwrap_or_default();
+        let webos_desktop = web_sys::UrlSearchParams::new_with_str(&search).is_ok_and(|params| params.has("webos"));
+        if search.split(['?', '&']).any(|part| part == "webgl")
             && let eframe::egui_wgpu::WgpuSetup::CreateNew(create) = &mut options.wgpu_options.wgpu_setup
         {
             create.instance_descriptor.backends = eframe::wgpu::Backends::GL;
@@ -160,11 +161,11 @@ pub fn start() {
             .start(
                 canvas,
                 options,
-                Box::new(|cc| {
+                Box::new(move |cc| {
                     let engine = Engine::default();
                     let player = transit_playback::Player::new(engine.session_arc());
                     let services = Services {
-                        workspace_file: Some(Box::new(|request| REQUEST.set(Some(request)))),
+                        workspace_file: Some(WorkspaceFiles { request: Box::new(|request| REQUEST.set(Some(request))), webos_desktop }),
                         workspace_export: Some(Box::new(stage_audio_export)),
                         ..Services::default()
                     };

@@ -5,13 +5,6 @@ use transit_engine::io;
 
 pub type DeliverExport = Box<dyn Fn(String, Vec<u8>) -> Result<(), String>>;
 
-#[derive(Clone, Copy)]
-pub enum WorkspaceFileRequest {
-    Open,
-    Save,
-    SaveAs,
-}
-
 impl StudioApp {
     /// Identifies this opened project for the life of the host. Edits and saves keep its identity.
     pub fn workspace_identity(&self) -> String {

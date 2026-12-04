@@ -28,8 +28,8 @@ impl StudioApp {
     /// File › Save: to the session's file, or Save As when it has none. False when cancelled or failed.
     pub fn save(&mut self) -> bool {
         #[cfg(target_arch = "wasm32")]
-        if let Some(ask) = &self.services.workspace_file {
-            ask(crate::WorkspaceFileRequest::Save);
+        if let Some(files) = &self.services.workspace_file {
+            (files.request)(crate::WorkspaceFileRequest::Save);
             return false;
         }
         if self.engine.path.is_some() {
@@ -41,8 +41,8 @@ impl StudioApp {
     /// File > Save As: the dialog starts in the session's folder (#385, `crate::session_folder`).
     pub fn save_as(&mut self) -> bool {
         #[cfg(target_arch = "wasm32")]
-        if let Some(ask) = &self.services.workspace_file {
-            ask(crate::WorkspaceFileRequest::SaveAs);
+        if let Some(files) = &self.services.workspace_file {
+            (files.request)(crate::WorkspaceFileRequest::SaveAs);
             return false;
         }
         let name = format!("{}.transit", self.engine.session().name);
@@ -53,8 +53,8 @@ impl StudioApp {
 
     pub fn open_dialog(&mut self) {
         #[cfg(target_arch = "wasm32")]
-        if let Some(ask) = &self.services.workspace_file {
-            ask(crate::WorkspaceFileRequest::Open);
+        if let Some(files) = &self.services.workspace_file {
+            (files.request)(crate::WorkspaceFileRequest::Open);
             return;
         }
         let start = self.session_start_dir();
@@ -451,24 +451,26 @@ pub fn menu_bar(app: &mut StudioApp, ui: &mut egui::Ui) {
                         ui.close();
                     }
                     ui.separator();
-                    let why = app.update_check_unavailable();
-                    let b = ui
-                        .add_enabled(why.is_none(), crate::chrome::MenuRow::new("Check for Updates…"))
-                        .on_disabled_hover_text(why.unwrap_or_default());
-                    app.arrange.bar_menu.push(crate::mixer::MenuItem::at(ui, "Check for Updates…".into(), String::new(), b.rect));
-                    if b.clicked() {
-                        let _ = app.run("help.check_updates", json!({}));
-                        ui.close();
+                    if !app.services.webos_desktop() {
+                        let why = app.update_check_unavailable();
+                        let b = ui
+                            .add_enabled(why.is_none(), crate::chrome::MenuRow::new("Check for Updates…"))
+                            .on_disabled_hover_text(why.unwrap_or_default());
+                        app.arrange.bar_menu.push(crate::mixer::MenuItem::at(ui, "Check for Updates…".into(), String::new(), b.rect));
+                        if b.clicked() {
+                            let _ = app.run("help.check_updates", json!({}));
+                            ui.close();
+                        }
+                        let on = app.ui.check_for_updates;
+                        let b = ui
+                            .add_enabled(why.is_none(), crate::chrome::MenuRow::new("Check for New Versions on Launch").checked(on))
+                            .on_hover_text(crate::update::PRIVACY)
+                            .on_disabled_hover_text(why.unwrap_or_default());
+                        if b.clicked() {
+                            app.ui.check_for_updates = !on;
+                        }
+                        app.arrange.bar_menu.push(crate::mixer::MenuItem::at(ui, "Check for New Versions on Launch".into(), String::new(), b.rect));
                     }
-                    let on = app.ui.check_for_updates;
-                    let b = ui
-                        .add_enabled(why.is_none(), crate::chrome::MenuRow::new("Check for New Versions on Launch").checked(on))
-                        .on_hover_text(crate::update::PRIVACY)
-                        .on_disabled_hover_text(why.unwrap_or_default());
-                    if b.clicked() {
-                        app.ui.check_for_updates = !on;
-                    }
-                    app.arrange.bar_menu.push(crate::mixer::MenuItem::at(ui, "Check for New Versions on Launch".into(), String::new(), b.rect));
                     let logging = app.services.log.is_some();
                     let on = app.services.log.as_ref().is_some_and(|l| l.debug());
                     let b = ui
@@ -536,9 +538,9 @@ pub fn status_bar(app: &mut StudioApp, ui: &mut egui::Ui) {
         .show(ui, |ui| {
             ui.horizontal_centered(|ui| {
                 ui.label(egui::RichText::new(&app.status).color(TOKENS.text_dim).size(11.5));
-                if let Some(n) = app.update.notice.clone() {
+                if let Some(n) = app.release_notice() {
                     ui.add_space(crate::theme::SPACE);
-                    crate::update::notice_line(ui, &n);
+                    crate::update::notice_line(ui, n);
                 }
                 // Issue #82: more than one slot reads "Not responding": one click retries them all.
                 let stuck = app.player.as_ref().map_or(0, |p| p.stuck_slots().len());

@@ -103,9 +103,14 @@ pub fn version_line(app: &StudioApp) -> String {
     format!("transit {v}")
 }
 
-/// The text "Copy version info" copies: version, repository, OS, and the audio device when one is open.
+/// The text "Copy version info" copies: version, standalone repository, OS, and the audio device when one is open.
 pub fn version_info(app: &StudioApp) -> String {
-    let mut out = format!("{}\n{REPO_URL}\nOS: {} {}\n", version_line(app), std::env::consts::OS, std::env::consts::ARCH);
+    let mut out = format!("{}\n", version_line(app));
+    if !app.services.webos_desktop() {
+        out.push_str(REPO_URL);
+        out.push('\n');
+    }
+    out += &format!("OS: {} {}\n", std::env::consts::OS, std::env::consts::ARCH);
     match &app.player {
         Some(p) => {
             let frames = p.device_buffer.map_or("default".to_string(), |b| b.to_string());
@@ -148,18 +153,26 @@ pub fn window(app: &mut StudioApp, ctx: &egui::Context) {
                 s.version = version.clone();
                 ui.label(egui::RichText::new(&s.version).strong().size(16.0).color(TOKENS.text));
                 ui.add_space(SPACE / 2.0);
-                if let Some(n) = &app.update.notice {
+                if let Some(n) = app.release_notice() {
                     crate::update::notice_line(ui, n);
                 }
-                s.repo = REPO_URL.to_string();
-                ui.hyperlink_to(REPO_LINK, REPO_URL);
+                if app.services.webos_desktop() {
+                    s.repo.clear();
+                } else {
+                    s.repo = REPO_URL.to_string();
+                    ui.hyperlink_to(REPO_LINK, REPO_URL);
+                }
                 s.credit = CREDIT.to_string();
                 ui.label(egui::RichText::new(CREDIT).color(TOKENS.text_dim));
-                ui.hyperlink_to(CREDIT_LINK, CREDIT_URL);
+                if !app.services.webos_desktop() {
+                    ui.hyperlink_to(CREDIT_LINK, CREDIT_URL);
+                }
                 ui.add_space(SPACE / 2.0);
                 s.licenses = LICENSES.to_string();
                 ui.label(egui::RichText::new(format!("Licensed {LICENSES}")).color(TOKENS.text_dim));
-                ui.label(egui::RichText::new(crate::update::PRIVACY).color(TOKENS.text_dim).size(11.0));
+                if !app.services.webos_desktop() {
+                    ui.label(egui::RichText::new(crate::update::PRIVACY).color(TOKENS.text_dim).size(11.0));
+                }
                 ui.add_space(SPACE / 2.0);
                 s.third_party = THIRD_PARTY.to_string();
                 ui.label(egui::RichText::new(THIRD_PARTY).color(TOKENS.text_dim).size(11.0));

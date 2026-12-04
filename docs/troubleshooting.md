@@ -308,4 +308,8 @@ unless you redirect standard error as above. The log file always gets every line
 The log holds file paths of your sessions and the names of your audio and MIDI devices. Read it
 before you post it publicly and remove anything you want to keep private.
 
+<!-- standalone-only -->
+
 Report problems at <https://github.com/transit-audio/transit/issues>.
+
+<!-- /standalone-only -->

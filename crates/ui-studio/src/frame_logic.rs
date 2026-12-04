@@ -462,6 +462,7 @@ impl StudioApp {
         let ctx = ui.ctx().clone();
         theme::follow(&ctx);
         ui.set_style(ctx.global_style());
+        let reader_keys = self.help.take_reader_keys(&ctx);
         midi_learn::keys(self, &ctx); // an armed MIDI Learn takes Escape first
         if let Some(delay) = self.midi_learn_feed(ctx.input(|i| i.time)) {
             ctx.request_repaint_after(delay);
@@ -527,6 +528,9 @@ impl StudioApp {
         midi_learn::window(self, &ctx);
         builtin_editor::windows(self, &ctx);
         arrange::track_height::boundaries(self, &ctx);
+        if let Some(keys) = reader_keys {
+            keys.restore(&ctx);
+        }
         help::panel(self, &ctx); // last, so it sees the control hovered in this frame
         crate::chrome::focus_ring(&ctx); // over everything, around the widget the keyboard focused
         if self.is_playing() || self.engine.transport.recording {

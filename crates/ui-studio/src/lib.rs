@@ -121,15 +121,26 @@ pub use ui_state::UiState;
 
 #[cfg(target_arch = "wasm32")]
 mod workspace;
-#[cfg(target_arch = "wasm32")]
-pub use workspace::WorkspaceFileRequest;
+
+#[derive(Clone, Copy)]
+pub enum WorkspaceFileRequest {
+    Open,
+    Save,
+    SaveAs,
+}
+
+/// File commands use the same bridge in the standalone browser and embedded desktop.
+pub struct WorkspaceFiles {
+    pub request: Box<dyn Fn(WorkspaceFileRequest)>,
+    /// The WebOS desktop supplies the app and manages its updates.
+    pub webos_desktop: bool,
+}
 
 /// Host services (file dialogs) injected by the app; absent in tests.
 #[derive(Default)]
 pub struct Services {
-    #[cfg(target_arch = "wasm32")]
     /// File commands handled by the browser host after the current frame.
-    pub workspace_file: Option<Box<dyn Fn(WorkspaceFileRequest)>>,
+    pub workspace_file: Option<WorkspaceFiles>,
     #[cfg(target_arch = "wasm32")]
     /// Deliver finished WAV bytes to the browser host.
     pub workspace_export: Option<workspace::DeliverExport>,
@@ -152,6 +163,12 @@ pub struct Services {
     pub update_off_by_env: bool,
     /// The app's logger, for Help > Debug Logging (`help.debug_logging`); `None`: no such control.
     pub log: Option<Box<dyn debug_log::LogControl>>,
+}
+
+impl Services {
+    fn webos_desktop(&self) -> bool {
+        self.workspace_file.as_ref().is_some_and(|files| files.webos_desktop)
+    }
 }
 
 /// Ballistic meter display state (copied from `transit-ui-egui`, see [`host::feed_meter`]).

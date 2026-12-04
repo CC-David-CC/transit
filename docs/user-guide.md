@@ -1466,7 +1466,11 @@ To convert a clip group file, import it and export the imported clips again with
 contents.
 
 **0.8.0 and later refuse unconverted files.** From 0.8.0, transit reads only files in transit's
-format. An older file is refused with:
+format.
+
+<!-- standalone-only -->
+
+An older file is refused with:
 
 > This file was saved by a version before transit 0.7.0. Open and save it in transit 0.7.0 first:
 > https://github.com/transit-audio/transit/releases/tag/v0.7.0
@@ -1475,6 +1479,8 @@ format. An older file is refused with:
 the clips again, and load each track preset you want to keep and save it again, in transit 0.7. If
 you have already moved on, install any 0.7 release from the link, convert the files there, and go
 back.
+
+<!-- /standalone-only -->
 
 **File associations.** Session files register under a new type, `application/x-transit-session`,
 and the installer updates it. On Linux, if you had chosen transit by hand as the app for `.transit`

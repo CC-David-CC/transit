@@ -5,7 +5,7 @@
 //! with a key (Shift+? in both, which is the toggle here); the controls themselves carry no extra
 //! decoration. The panel names the control, says in a few plain sentences what it does or what a
 //! figure means, gives its key combination if it has one, and offers "More", which opens the
-//! matching docs page in the browser.
+//! matching docs page. WebOS reads its bundled copy inside the studio.
 //!
 //! One source: every entry lives in `docs/help/*.toml` (compiled in by [`catalog`]) and is keyed by
 //! an [`Id`]. A widget registers the id of the control it draws with [`hover`]; the panel shows the
@@ -17,6 +17,7 @@
 
 mod catalog;
 mod ids;
+mod manual;
 pub mod map;
 
 pub use catalog::{DOCS_URL, Entry, entry};
@@ -73,6 +74,7 @@ pub struct HelpState {
     pub shown: Option<Id>,
     /// The page More opened last (tests read it; the browser got the same URL).
     pub opened_url: Option<String>,
+    manual: Option<manual::Reader>,
     pub layout: HelpLayout,
 }
 
@@ -94,6 +96,14 @@ pub struct HelpLayout {
 }
 
 impl HelpState {
+    pub(crate) fn reading_manual(&self) -> bool {
+        self.manual.is_some()
+    }
+
+    pub(crate) fn take_reader_keys(&self, ctx: &egui::Context) -> Option<manual::ReaderKeys> {
+        self.reading_manual().then(|| manual::ReaderKeys::take(ctx))
+    }
+
     pub fn toggle(&mut self) {
         self.open = !self.open;
     }
@@ -207,63 +217,81 @@ pub fn panel(app: &mut StudioApp, ctx: &egui::Context) {
     app.help.layout.open = app.help.open;
     app.help.layout.rect = [0.0; 4];
     app.help.layout.more = [0.0; 4];
-    if !app.help.open {
-        return;
+    if app.help.open && app.help.manual.is_none() {
+        info_panel(app, ctx, hovered);
     }
+    if let Some(reader) = &mut app.help.manual
+        && !reader.show(ctx)
+    {
+        app.help.manual = None;
+    }
+}
+
+fn info_panel(app: &mut StudioApp, ctx: &egui::Context, hovered: Option<Id>) {
     if let Some(id) = hovered {
         app.help.shown = Some(id);
     }
     let shown = app.help.shown.and_then(|id| entry(id).map(|e| (id, e)));
     let toggle = crate::shortcuts::label(crate::shortcuts::Action::ToggleInfo);
-    let mut open_url = None;
+    let mut more = None;
     let at = ctx.content_rect();
-    let r = egui::Area::new(egui::Id::new("help_panel"))
-        .order(egui::Order::Foreground)
-        .anchor(Align2::LEFT_BOTTOM, vec2(SPACE, -(STATUS_H + SPACE)))
-        .show(ctx, |ui| {
-            egui::Frame::NONE
-                .fill(TOKENS.panel_raised)
-                .stroke(egui::Stroke::new(1.0, TOKENS.line))
-                .corner_radius(RADIUS)
-                .inner_margin(egui::Margin::same(10))
-                .show(ui, |ui| {
-                    ui.set_width(PANEL_W.min(at.width() - 4.0 * SPACE).max(120.0));
-                    match shown {
-                        Some((_, e)) => {
-                            ui.label(egui::RichText::new(&e.name).strong().color(TOKENS.text));
-                            ui.label(egui::RichText::new(&e.text).color(TOKENS.text_dim).size(12.0));
-                            if let Some(key) = &e.key {
-                                ui.horizontal(|ui| {
-                                    ui.label(egui::RichText::new("Key").color(TOKENS.text_dim).size(11.0));
-                                    ui.label(egui::RichText::new(key).font(crate::theme::mono(ui.ctx(), 12.0)).color(TOKENS.accent));
-                                });
-                            }
-                            if let Some(url) = e.url() {
-                                let b = ui.small_button("More");
-                                app.help.layout.more = r4(b.rect);
-                                if b.on_hover_text("Open the matching docs page in your browser").clicked() {
-                                    open_url = Some(url);
-                                }
-                            }
+    let panel_id = egui::Id::new("help_panel");
+    if app.services.webos_desktop() && ctx.memory(|memory| memory.top_modal_layer().is_some()) {
+        ctx.move_to_top(egui::LayerId::new(egui::Order::Foreground, panel_id));
+    }
+    let r = egui::Area::new(panel_id).order(egui::Order::Foreground).anchor(Align2::LEFT_BOTTOM, vec2(SPACE, -(STATUS_H + SPACE))).show(ctx, |ui| {
+        egui::Frame::NONE
+            .fill(TOKENS.panel_raised)
+            .stroke(egui::Stroke::new(1.0, TOKENS.line))
+            .corner_radius(RADIUS)
+            .inner_margin(egui::Margin::same(10))
+            .show(ui, |ui| {
+                ui.set_width(PANEL_W.min(at.width() - 4.0 * SPACE).max(120.0));
+                match shown {
+                    Some((_, e)) => {
+                        ui.label(egui::RichText::new(&e.name).strong().color(TOKENS.text));
+                        ui.label(egui::RichText::new(&e.text).color(TOKENS.text_dim).size(12.0));
+                        if let Some(key) = &e.key {
+                            ui.horizontal(|ui| {
+                                ui.label(egui::RichText::new("Key").color(TOKENS.text_dim).size(11.0));
+                                ui.label(egui::RichText::new(key).font(crate::theme::mono(ui.ctx(), 12.0)).color(TOKENS.accent));
+                            });
                         }
-                        None => {
-                            ui.label(egui::RichText::new("Info").strong().color(TOKENS.text));
-                            ui.label(
-                                egui::RichText::new(format!("Point at a control or a figure to see what it does. {toggle} hides this panel."))
-                                    .color(TOKENS.text_dim)
-                                    .size(12.0),
-                            );
+                        if e.link.is_some() {
+                            let b = ui.small_button("More");
+                            app.help.layout.more = r4(b.rect);
+                            let tip = if app.services.webos_desktop() {
+                                "Read the matching help topic"
+                            } else {
+                                "Open the matching docs page in your browser"
+                            };
+                            if b.on_hover_text(tip).clicked() {
+                                more = Some(e);
+                            }
                         }
                     }
-                });
-        });
+                    None => {
+                        ui.label(egui::RichText::new("Info").strong().color(TOKENS.text));
+                        ui.label(
+                            egui::RichText::new(format!("Point at a control or a figure to see what it does. {toggle} hides this panel."))
+                                .color(TOKENS.text_dim)
+                                .size(12.0),
+                        );
+                    }
+                }
+            });
+    });
     app.help.layout.rect = r4(r.response.rect);
     app.help.layout.id = shown.map(|(id, _)| id.key().to_owned());
     app.help.layout.name = shown.map(|(_, e)| e.name.clone()).unwrap_or_default();
     app.help.layout.text = shown.map(|(_, e)| e.text.clone()).unwrap_or_default();
     app.help.layout.key = shown.and_then(|(_, e)| e.key.clone());
-    if let Some(url) = open_url {
-        ctx.open_url(egui::OpenUrl::new_tab(&url));
-        app.help.opened_url = Some(url);
+    if let Some(e) = more {
+        if app.services.webos_desktop() {
+            app.help.manual = e.link.as_deref().and_then(manual::Reader::open);
+        } else if let Some(url) = e.url() {
+            ctx.open_url(egui::OpenUrl::new_tab(&url));
+            app.help.opened_url = Some(url);
+        }
     }
 }
